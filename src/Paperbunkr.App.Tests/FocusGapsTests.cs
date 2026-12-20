@@ -239,7 +239,7 @@ public class FocusGapsTests : IDisposable
             RunLayout(window);
             var above = window.FocusManager!.GetFocusedElement() as Control;
             Assert.NotNull(above);
-            Assert.False(cards.Contains(above as Button), "Up stayed in the grid");
+            Assert.False(cards.Contains((above as Button)!), "Up stayed in the grid");
             Assert.True(above!.TranslatePoint(default, window)!.Value.Y < first.TranslatePoint(default, window)!.Value.Y, $"focus moved up the screen: now {above.GetType().Name}[{string.Join(',', above.Classes)}] at {above.TranslatePoint(default, window)}, first card at {first.TranslatePoint(default, window)}");
 
             window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);

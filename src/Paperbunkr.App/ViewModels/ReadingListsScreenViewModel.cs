@@ -220,13 +220,15 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
             ContextMenuEntry.Item("Open", List.OpenRailListCommand, rail),
             ContextMenuEntry.Item("Show in gallery", new RelayCommand(() => ShowGallery(List.FolderId))),
         },
-        PathIssueItem path => new ReadingListMemberContextMenuBuilder().Build(path.Row),
-        UpNextItem next => new ReadingListMemberContextMenuBuilder().Build(next.Row),
-        CoverTileItem tile => new ReadingListMemberContextMenuBuilder().Build(tile.Row),
+        PathIssueItem path => MemberMenu().Build(path.Row),
+        UpNextItem next => MemberMenu().Build(next.Row),
+        CoverTileItem tile => MemberMenu().Build(tile.Row),
         TagPillViewModel { CanRemove: true } pill when List.Tags.Contains(pill) =>
             [.. new TagPillContextMenuBuilder().Build(pill) ?? [], ContextMenuEntry.Separator, ContextMenuEntry.Item("Remove tag", List.RemoveTagCommand, pill, Symbol.Dismiss, isDanger: true)],
-        _ => new ReadingListMemberContextMenuBuilder().Build(target) ?? new TagPillContextMenuBuilder().Build(target),
+        _ => MemberMenu().Build(target) ?? new TagPillContextMenuBuilder().Build(target),
     };
+
+    private ReadingListMemberContextMenuBuilder MemberMenu() => new(openDetails: row => List.OpenRowDetailsCommand.Execute(row));
 
     private IReadOnlyList<ContextMenuEntry> FolderMenu(ReadingGalleryTile folder) => ContextMenuEntry.Compact(new[]
     {
@@ -244,7 +246,9 @@ public partial class ReadingListsScreenViewModel : ViewModelBase, IContextMenuPr
     private IReadOnlyList<ContextMenuEntry> ListMenu(int listId, int? folderId, IRelayCommand renameCommand, ReadingGalleryTile tile) => ContextMenuEntry.Compact(new[]
     {
         ContextMenuEntry.Item("Open", Gallery.OpenTileCommand, tile, Symbol.Open),
+        ContextMenuEntry.Item("Continue reading", Gallery.ReadTileCommand, tile, Symbol.Play),
         ContextMenuEntry.Item("Rename", renameCommand, tile, Symbol.Rename),
+        ContextMenuEntry.Item("Duplicate", Gallery.DuplicateTileCommand, tile, Symbol.Copy),
         ContextMenuEntry.SubMenu("Move to folder", Gallery.MoveTargets().Select(t =>
             ContextMenuEntry.Item(t.Label, Gallery.MoveListToCommand, new ReadingListMoveRequest(listId, t.Id), isChecked: t.Id == folderId)),
             Symbol.FolderArrowRight),

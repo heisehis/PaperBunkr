@@ -21,6 +21,9 @@ public sealed partial class ReviewListOption : ObservableObject
 {
     public int Id { get; init; }
     public string Name { get; init; } = "";
+    public string? CoverKey { get; init; }
+    public int Unresolved { get; init; }
+    public string UnresolvedLabel => Unresolved == 1 ? "1 unresolved" : $"{Unresolved} unresolved";
     [ObservableProperty] private bool _selected;
 }
 
@@ -44,7 +47,7 @@ public sealed partial class ReviewRow : ObservableObject
     public MatchResult Match => Entry?.Match ?? Imported!.Match;
     public string Label => Reference.Display;
     public string Details => $"Requested volume: {Reference.Volume ?? "unknown"} · Format: {Reference.Format ?? "unknown"}"
-        + $" · ComicVine: {Reference.ComicVineIssueId ?? "none"} · Metron: {Reference.MetronIssueId ?? "none"}";
+        + $" · ComicVine: {Reference.ComicVineIssueId ?? "none"} · Metron: {Reference.MetronIssueId ?? "none"} · VerseDB: {Reference.VerseDbIssueId ?? "none"}";
     public bool IsDuplicate => Imported?.Outcome == EntryOutcome.Duplicate;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
@@ -64,7 +67,10 @@ public sealed partial class ReviewRow : ObservableObject
         : Imported?.IssueId is not null ? "Matched" : Match.NeedsChoice ? "Needs a choice" : "Missing";
 }
 
-public sealed record ReviewHistoryRow(ReadingListReviewBatch Batch, string Details);
+public sealed record ReviewHistoryRow(ReadingListReviewBatch Batch, string Details)
+{
+    public IReadOnlyList<string> CoverKeys { get; init; } = Array.Empty<string>();
+}
 
 public sealed partial class CandidateTile : ObservableObject
 {
@@ -245,7 +251,24 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
         IsSelector = listIds.Length == 0;
         if (IsSelector)
         {
-            var options = await Task.Run(() => { using var db = _context(); return db.ReadingLists.OrderBy(l => l.Name).Select(l => new ReviewListOption { Id = l.Id, Name = l.Name }).ToList(); });
+            var options = await Task.Run(() =>
+            {
+                using var db = _context();
+                var lists = db.ReadingLists.OrderBy(l => l.Name).Select(l => new
+                {
+                    l.Id,
+                    l.Name,
+                    First = l.Items.OrderBy(i => i.SortOrder).Where(i => i.Issue!.FilePath != null).Select(i => (int?)i.IssueId).FirstOrDefault(),
+                    Unresolved = l.Items.Count(i => i.Issue!.IsPlaceholder),
+                }).ToList();
+                return lists.Select(l => new ReviewListOption
+                {
+                    Id = l.Id,
+                    Name = l.Name,
+                    CoverKey = l.First is int id ? Paperbunkr.App.Services.CoverFingerprint.Stem(id, null, null) : null,
+                    Unresolved = l.Unresolved,
+                }).ToList();
+            });
             foreach (var option in options) Lists.Add(option);
         }
         else await LoadRowsAsync();
@@ -439,7 +462,10 @@ public sealed partial class ReadingListReviewViewModel : ViewModelBase
             History.Clear(); foreach (var b in batches)
             {
                 var changes = JsonSerializer.Deserialize<List<ReviewChange>>(b.Payload)!;
-                History.Add(new(b, $"{b.CreatedUtc.ToLocalTime():g} · {b.Label} · {changes.Count} links · {changes.Count(c => c.Undone)} undone"));
+                History.Add(new(b, $"{b.CreatedUtc.ToLocalTime():g} · {b.Label} · {changes.Count} links · {changes.Count(c => c.Undone)} undone")
+                {
+                    CoverKeys = changes.Select(c => c.TargetId).Where(id => id > 0).Distinct().Take(3).Select(id => Paperbunkr.App.Services.CoverFingerprint.Stem(id, null, null)).ToList(),
+                });
             }
             Status = "Review/link history for this library, retained for 30 days.";
         });

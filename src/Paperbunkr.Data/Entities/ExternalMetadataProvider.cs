@@ -12,4 +12,5 @@ public enum ExternalMetadataProvider
     Shikimori,
     GrandComicsDatabase,
     LeagueOfComicGeeks,
+    VerseDB,
 }

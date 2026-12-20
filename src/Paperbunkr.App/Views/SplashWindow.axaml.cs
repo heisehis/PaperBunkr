@@ -12,6 +12,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.Theming.Motion;
+using Paperbunkr.App.ViewModels;
 
 namespace Paperbunkr.App.Views;
 
@@ -96,7 +97,8 @@ public partial class SplashWindow : Window
 
         var accent = palette.Accent;
         AmbientDots.DotColor = accent;
-        Effects.Effect = palette.Effect;
+        Effects.EffectName = palette.Effect;
+        Effects.Surface = palette.Surface;
         Effects.Accent = accent;
         Effects.Ink = palette.Text;
         if (GlowBorder.Background is RadialGradientBrush glowBrush && glowBrush.GradientStops.Count == 2)
@@ -116,6 +118,14 @@ public partial class SplashWindow : Window
             LogoImage.Opacity = 1;
             GlowBorder.Opacity = 0.5;
             Effects.ShowStatic();
+        }
+
+        if (Effects.IsActiveEffect)
+        {
+            HeroPanel.Opacity = 0;
+            FooterRow.Opacity = 0;
+            LoadingBar.Opacity = 0;
+            DataContextChanged += OnSceneDataContextChanged;
         }
 
         Opened += OnOpened;
@@ -167,20 +177,45 @@ public partial class SplashWindow : Window
             return;
         }
 
-        DiagnosticsService.LogMilestone("Splash: Opened - starting emblem motion.");
-        _ = RunMotionAsync(_motionCts.Token);
-
-        if (_ambientMotionEnabled)
+        if (Effects.IsActiveEffect)
         {
-            if (Effects.IsActiveEffect)
+            if (_ambientMotionEnabled)
             {
                 Effects.Start();
             }
             else
             {
-                AmbientDots.Start();
+                Effects.ShowStatic();
             }
+
+            return;
         }
+
+        DiagnosticsService.LogMilestone("Splash: Opened - starting emblem motion.");
+        _ = RunMotionAsync(_motionCts.Token);
+
+        if (_ambientMotionEnabled)
+        {
+            AmbientDots.Start();
+        }
+    }
+
+    private void OnSceneDataContextChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is not SplashViewModel viewModel)
+        {
+            return;
+        }
+
+        void Push()
+        {
+            Effects.Progress = viewModel.Progress;
+            Effects.Status = viewModel.StatusMessage;
+            Effects.Version = viewModel.VersionText;
+        }
+
+        viewModel.PropertyChanged += (_, _) => Push();
+        Push();
     }
 
     private async Task RunMotionAsync(CancellationToken ct)

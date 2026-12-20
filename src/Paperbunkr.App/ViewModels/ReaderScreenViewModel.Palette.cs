@@ -158,7 +158,7 @@ public partial class ReaderScreenViewModel
         }
 
         Add("Profile: Standard", "Profile", InputActionIds.NextProfile, () => ApplySessionProfile(ReaderProfileSelector.StandardSessionId, "Standard"));
-        foreach (var profile in _profileService.List(WorkspaceScreen.Reader))
+        foreach (var profile in HasProfiles ? _profileService.List(WorkspaceScreen.Reader) : [])
         {
             var captured = profile;
             Add($"Profile: {profile.Name}", "Profile", null, () => ApplySessionProfile(captured.Id, captured.Name));

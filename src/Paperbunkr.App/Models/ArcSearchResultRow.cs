@@ -13,12 +13,17 @@ public sealed class ArcSearchResultRow
 
     public string Name => Result.Name;
 
+    public string? SourceUrl => Result.SourceUrl;
+
+    public bool HasSourceUrl => !string.IsNullOrWhiteSpace(SourceUrl);
+
     public string Summary
     {
         get
         {
-            string publisher = string.IsNullOrEmpty(Result.Publisher) ? string.Empty : $" ({Result.Publisher})";
-            return $"{publisher.Trim()} {Result.IssueCount} issue(s)".Trim();
+            string? deck = string.IsNullOrWhiteSpace(Result.Deck) ? null : Result.Deck.Trim();
+            string count = $"{Result.IssueCount} issue(s)";
+            return string.IsNullOrWhiteSpace(deck) ? count : $"{deck} · {count}";
         }
     }
 }

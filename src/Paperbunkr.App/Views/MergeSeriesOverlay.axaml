@@ -23,7 +23,7 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="{Binding Title}" Subtitle="Choose the series to keep. The issues of the other series move into it."
+    <controls:DialogCard Classes="longbox" Title="{Binding Title, Converter={x:Static views:UpperConverter.Instance}}" Subtitle="Choose the series to keep. The issues of the other series move into it."
                          Size="Small" IsBodyScrollable="False" CloseCommand="{Binding CancelCommand}">
         <StackPanel Spacing="12">
         <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
@@ -31,15 +31,15 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MergeSeriesCandidate">
                         <Border Classes="candidateRow" Classes.target="{Binding IsTarget}">
-                            <RadioButton GroupName="MergeTarget" IsChecked="{Binding IsTarget}" Padding="10,8"
+                            <RadioButton GroupName="MergeTarget" IsChecked="{Binding IsTarget}" Margin="10,8" Padding="8,0,0,0"
                                          HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <Border Width="28" Height="40" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding CoverBrush}" ClipToBounds="True">
                                         <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                                        <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        <TextBlock Classes="pbTextBody" Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="pbTextMeta" Text="{Binding Detail}" />
                                     </StackPanel>
                                 </StackPanel>
                             </RadioButton>

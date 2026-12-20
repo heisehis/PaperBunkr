@@ -146,10 +146,15 @@
                     </Grid>
                 </Border>
 
-                <Button Grid.Column="3" x:Name="SearchCollapsedButton" Classes="iconButton" HorizontalAlignment="Left" IsVisible="False"
-                        Click="OnSearchCollapsedClick" ToolTip.Tip="Search library" AutomationProperties.Name="Search library"
+                <Button Grid.Column="3" x:Name="SearchCollapsedButton" Classes="secondary" HorizontalAlignment="Right"
+                        Command="{Binding OpenCommandBoxCommand}" ToolTip.Tip="Search or do anything (Ctrl+K)" AutomationProperties.Name="Search or do anything"
                         AutomationProperties.AutomationId="LibrarySearchCollapsedButton">
-                    <fi:SymbolIcon Symbol="Search" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <fi:SymbolIcon Symbol="Search" />
+                        <TextBlock x:Name="CommandLabel" Text="Search or do anything" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <Border x:Name="CommandKey" Classes="keyChip"><TextBlock Classes="keyChipText" Text="Ctrl K" /></Border>
+                    </StackPanel>
                 </Button>
                 <Border Grid.Column="3" x:Name="LibrarySearchBoxContainer" Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}"
                         BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="10,0" MaxWidth="480" HorizontalAlignment="Stretch"
@@ -195,12 +200,9 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="6" x:Name="AddButton" Classes="secondary" Command="{Binding ToggleAddMenuCommand}"
+                <Button Grid.Column="6" x:Name="AddButton" Classes="iconButton" Command="{Binding ToggleAddMenuCommand}"
                         ToolTip.Tip="Add comics" AutomationProperties.AutomationId="LibraryAddIssueButton" AutomationProperties.Name="Add comics">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <fi:SymbolIcon Symbol="Add" />
-                        <TextBlock x:Name="AddLabel" Text="Add comics" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <fi:SymbolIcon Symbol="Add" />
                 </Button>
 
                 <Button Grid.Column="7" Classes="iconButton" Command="{Binding ToggleLibraryPreviewPanelCommand}"
@@ -224,6 +226,7 @@
 
         <Border Padding="24,8" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding ShowChipsRow}">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+              <Grid Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" HorizontalAlignment="Left">
                 <ScrollViewer Grid.Column="0" x:Name="ChipScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Collections}">
                         <ItemsControl.ItemsPanel>
@@ -231,9 +234,9 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:CollectionSummary">
-                                <Button Classes="filterChip" Classes.on="{Binding IsActive}"
+                                <Button Classes="filterChip flat" Classes.on="{Binding IsActive}"
                                         Command="{Binding $parent[UserControl].((vm:LibraryScreenViewModel)DataContext).ToggleCollectionChipCommand}"
-                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
+                                        CommandParameter="{Binding}"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Collection {0}'}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Border Classes="chipDot" Width="8" Height="8" VerticalAlignment="Center"
@@ -243,8 +246,12 @@
                                         <controls:ProgressRing Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center"
                                                                Value="{Binding ProgressValue}" IsVisible="{Binding HasProgress}" ToolTip.Tip="{Binding ProgressText}"
                                                                Foreground="{DynamicResource PbBadgeBrush}" TrackBrush="{DynamicResource PbBorderBrush}" />
-                                        <TextBlock Classes="pbTextCaption" Text="{Binding Count}" VerticalAlignment="Center" />
                                     </StackPanel>
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            <Run Text="{Binding Name}" /><Run Text=" · " /><Run Text="{Binding Count}" />
+                                        </TextBlock>
+                                    </ToolTip.Tip>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -254,6 +261,7 @@
                         AutomationProperties.Name="Show more collections">
                     <fi:SymbolIcon Symbol="ChevronRight" />
                 </Button>
+              </Grid>
                 <Border Grid.Column="2" Classes="pbChip" IsVisible="{Binding ShowSearchScopeChip}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Text="{Binding SearchScopeChipLabel, StringFormat='Search: {0}'}" />
@@ -463,6 +471,13 @@
                IsOpen="{Binding IsMoreOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" Width="280">
                 <StackPanel Spacing="1">
+                    <Button Classes="menuRow" Click="OnFilterViewClick" AutomationProperties.AutomationId="LibraryFilterViewButton" AutomationProperties.Name="Filter this view">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <fi:SymbolIcon Symbol="Search" Classes="menuIcon" />
+                            <TextBlock Grid.Column="1" Text="Filter this view" />
+                            <Border Grid.Column="2" Classes="keyChip"><TextBlock Classes="keyChipText" Text="Ctrl F" /></Border>
+                        </Grid>
+                    </Button>
                     <Button Classes="menuRow"  Command="{Binding ScanLibraryCommand}"
                             IsEnabled="{Binding !IsComicFolderOperationRunning}" AutomationProperties.AutomationId="LibraryScanFoldersButton" AutomationProperties.Name="Scan folders for new files">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">

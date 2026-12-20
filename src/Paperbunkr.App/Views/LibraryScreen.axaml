@@ -359,6 +359,9 @@
                 </ControlTemplate>
             </Setter>
         </Style>
+        <Style Selector="Grid#RootGrid.sheetOpen > :is(Control):not(controls|OverlayShell)">
+            <Setter Property="Effect" Value="blur(8)" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
@@ -1357,7 +1360,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid" RowDefinitions="Auto,Auto,*"
+    <Grid x:Name="RootGrid" RowDefinitions="Auto,Auto,*" Classes.sheetOpen="{Binding IsShortcutSheetOpen}"
           DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -1809,7 +1812,7 @@
         </Button>
 
         <Border Grid.Row="2" Grid.Column="0" IsVisible="{Binding HasAnySelection}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Margin="24,0,24,24" Padding="12,8" CornerRadius="{DynamicResource PbRadiusLg}" views:SlideIn.From="0,48"
+                Margin="24,0,24,24" Padding="8" CornerRadius="{DynamicResource PbRadiusLg}" views:SlideIn.From="0,48"
                 Background="{DynamicResource PbSurface3Brush}" BorderBrush="{DynamicResource PbControlBorderBrush}" BorderThickness="1"
                 BoxShadow="{DynamicResource PbElevationShadow}">
             <views:SelectionActionBar />

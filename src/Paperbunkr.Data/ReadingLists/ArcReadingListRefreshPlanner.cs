@@ -193,7 +193,9 @@ internal static class ArcReadingListRefreshPlanner
         if (Conflicts(left.ComicVineIssueId, right.ComicVineIssueId)
             || Conflicts(left.ComicVineSeriesId, right.ComicVineSeriesId)
             || Conflicts(left.MetronIssueId, right.MetronIssueId)
-            || Conflicts(left.MetronSeriesId, right.MetronSeriesId))
+            || Conflicts(left.MetronSeriesId, right.MetronSeriesId)
+            || Conflicts(left.VerseDbIssueId, right.VerseDbIssueId)
+            || Conflicts(left.VerseDbSeriesId, right.VerseDbSeriesId))
         {
             return false;
         }
@@ -204,7 +206,8 @@ internal static class ArcReadingListRefreshPlanner
         }
 
         bool hasSharedProviderId = SameNonEmpty(left.ComicVineIssueId, right.ComicVineIssueId)
-            || SameNonEmpty(left.MetronIssueId, right.MetronIssueId);
+            || SameNonEmpty(left.MetronIssueId, right.MetronIssueId)
+            || SameNonEmpty(left.VerseDbIssueId, right.VerseDbIssueId);
         if (hasSharedProviderId)
         {
             return true;
@@ -235,6 +238,8 @@ internal static class ArcReadingListRefreshPlanner
         target.ComicVineSeriesId = source.ComicVineSeriesId;
         target.MetronIssueId = source.MetronIssueId;
         target.MetronSeriesId = source.MetronSeriesId;
+        target.VerseDbIssueId = source.VerseDbIssueId;
+        target.VerseDbSeriesId = source.VerseDbSeriesId;
         target.Method = source.Method;
         target.State = source.State;
         target.LastCheckedUtc = source.LastCheckedUtc;

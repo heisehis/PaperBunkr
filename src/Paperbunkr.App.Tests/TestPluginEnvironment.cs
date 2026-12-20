@@ -89,7 +89,7 @@ internal sealed class TestPluginEnvironment : IPluginEnvironment
         public Issue? CurrentBook => null;
         public int CurrentPageIndex => 0;
         public int PageCount => 0;
-        public event Action<int>? CurrentPageIndexChanged;
+        public event Action<int>? CurrentPageIndexChanged { add { } remove { } }
         public void NextPage() { }
         public void PreviousPage() { }
         public void GoToPage(int index) { }

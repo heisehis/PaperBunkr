@@ -2,13 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="180"
              x:Class="Paperbunkr.App.Views.WorkspaceNameOverlay"
              x:DataType="vm:WorkspaceNameViewModel">
 
-    <controls:DialogCard Title="{Binding Heading}" Size="Small" CloseCommand="{Binding CancelCommand}">
+    <controls:DialogCard Classes="longbox" Title="{Binding Heading, Converter={x:Static views:UpperConverter.Instance}}" Size="Small" CloseCommand="{Binding CancelCommand}">
         <StackPanel Spacing="6">
             <TextBox Text="{Binding Name}" PlaceholderText="Weekly pull"
                      AutomationProperties.AutomationId="WorkspaceNameBox" />

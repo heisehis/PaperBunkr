@@ -29,6 +29,19 @@ public interface IScrapeIssueFirstSearch
     Task<IReadOnlyList<ComicVineVolumeSearchResult>> FindSeriesByIssueAsync(string seriesName, string issueNumber, int? year, CancellationToken cancellationToken = default);
 }
 
+public interface IScrapeIsbnIssueLookup
+{
+    Task<IReadOnlyList<ComicIssueHit>> FindIssuesByIsbnAsync(string isbn, CancellationToken cancellationToken = default);
+}
+
+public interface IScrapeIdentifierSeriesSearch
+{
+    Task<ScrapeIdentifierSearchResult> FindSeriesByIdentifiersAsync(
+        string? linkedIssueId, string? upc, string? isbn, CancellationToken cancellationToken = default);
+}
+
+public sealed record ScrapeIdentifierSearchResult(IReadOnlyList<ComicVineVolumeSearchResult> Series, bool IsAmbiguous);
+
 public interface IScrapeComicVine
 {
     Task<IReadOnlyList<ComicVineVolumeSearchResult>> SearchVolumesAsync(string query, int page = 1, CancellationToken cancellationToken = default);

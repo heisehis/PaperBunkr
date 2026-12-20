@@ -154,12 +154,12 @@ public class MatchScreenRenderTests
                 var window = Show(new ComicVineMatchReviewDialogView { DataContext = vm });
                 var shot = new RenderTargetBitmap(new PixelSize(960, 680));
                 shot.Render(window);
-                shot.Save(Path.Combine(outDir, $"match-screen-{theme}.png"));
+                shot.Save(Path.Combine(outDir, $"match-screen-{theme}.png"), PngBitmapEncoderOptions.Default);
                 vm.ShowGridCommand.Execute(null);
                 FocusTestHarness.RunLayout(window);
                 var gridShot = new RenderTargetBitmap(new PixelSize(960, 680));
                 gridShot.Render(window);
-                gridShot.Save(Path.Combine(outDir, $"match-screen-grid-{theme}.png"));
+                gridShot.Save(Path.Combine(outDir, $"match-screen-grid-{theme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

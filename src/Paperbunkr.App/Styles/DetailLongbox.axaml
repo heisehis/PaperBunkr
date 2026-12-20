@@ -20,7 +20,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
         <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="RenderTransform" Value="none" />
@@ -100,7 +100,7 @@
         <Setter Property="Height" Value="26" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="Margin" Value="0,0,4,4" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />

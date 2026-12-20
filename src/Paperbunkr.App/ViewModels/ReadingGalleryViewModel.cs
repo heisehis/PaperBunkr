@@ -124,7 +124,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
     }
 
-    public static IReadOnlyList<string> SortModes { get; } = new[] { "My order", "Name A to Z", "Progress", "Recently updated", "Date added" };
+    public static IReadOnlyList<string> SortModes { get; } = new[] { "My order", "Name A to Z", "Progress", "Recently read", "Recently updated", "Date added" };
 
     [ObservableProperty]
     private string _sortMode = SortModes[0];
@@ -155,6 +155,16 @@ public partial class ReadingGalleryViewModel : ViewModelBase
     };
 
     public string SectionCount => $"{Tiles.Count(t => t.IsList)} · {SortMode}";
+
+    public string FolderCountText => Tiles.Count(t => t.IsFolder).ToString();
+
+    [ObservableProperty]
+    private bool _foldersFirst = true;
+
+    partial void OnFoldersFirstChanged(bool value) => RebuildTiles();
+
+    [RelayCommand]
+    private void ToggleFoldersFirst() => FoldersFirst = !FoldersFirst;
 
     [ObservableProperty]
     private int? _currentFolderId;
@@ -216,6 +226,7 @@ public partial class ReadingGalleryViewModel : ViewModelBase
             CurrentFolderId = null;
         }
 
+        LoadLastRead(context);
         RebuildContinue(context);
         RebuildTagChips();
         RebuildTiles();
@@ -274,6 +285,43 @@ public partial class ReadingGalleryViewModel : ViewModelBase
         }
 
         return lists;
+    }
+
+    private Dictionary<int, DateTime?> _lastReadByList = new();
+
+    private void LoadLastRead(PaperbunkrDbContext context)
+    {
+        var members = context.ReadingListItems.AsNoTracking().Select(i => new { i.ReadingListId, i.IssueId }).ToList();
+        var last = context.ReadingEvents.AsNoTracking()
+            .Where(e => e.ItemType == ReadingItemType.Comic)
+            .GroupBy(e => e.ItemId)
+            .Select(g => new { g.Key, Last = g.Max(e => e.TimestampUtc) })
+            .ToDictionary(x => x.Key, x => x.Last);
+        _lastReadByList = members.GroupBy(m => m.ReadingListId)
+            .ToDictionary(g => g.Key, g => g.Select(m => last.TryGetValue(m.IssueId, out var t) ? t : (DateTime?)null).Max());
+    }
+
+    [RelayCommand]
+    private void DuplicateTile(ReadingGalleryTile? tile)
+    {
+        if (tile is null || tile.IsFolder)
+        {
+            return;
+        }
+
+        int copy;
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            if (ReadingListSnapshot.Capture(context, tile.Id) is not { } snapshot)
+            {
+                return;
+            }
+
+            copy = ReadingListSnapshot.Restore(context, snapshot, snapshot.Name + " (copy)", dropSourceLinks: true, snapshot.FolderId, sortOrder: null);
+        }
+
+        ReadingListToasts.Notify(ShowToast, "List duplicated", $"Opened \"{tile.Name} (copy)\".");
+        _openList(copy);
     }
 
     private void RebuildContinue(PaperbunkrDbContext context)
@@ -406,14 +454,26 @@ public partial class ReadingGalleryViewModel : ViewModelBase
             }
         }
 
+        if (!FoldersFirst)
+        {
+            var folders = Tiles.Where(t => t.IsFolder).ToList();
+            foreach (var folder in folders)
+            {
+                Tiles.Remove(folder);
+                Tiles.Add(folder);
+            }
+        }
+
         OnPropertyChanged(nameof(IsEmptyFolder));
         OnPropertyChanged(nameof(SectionCount));
+        OnPropertyChanged(nameof(FolderCountText));
     }
 
     private IEnumerable<ListStats> Ordered(IEnumerable<ListStats> lists, bool alphabetical) => SortMode switch
     {
         "Name A to Z" => lists.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase),
         "Progress" => lists.OrderByDescending(l => l.Total == 0 ? 0 : (double)l.Read / l.Total).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase),
+        "Recently read" => lists.OrderByDescending(l => _lastReadByList.GetValueOrDefault(l.Id)).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase),
         "Recently updated" => lists.OrderByDescending(l => l.UpdatedAt),
         "Date added" => lists.OrderByDescending(l => l.CreatedAt),
         _ => alphabetical

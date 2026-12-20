@@ -241,6 +241,8 @@ public partial class PreferencesScreenViewModel
     public bool ShowCredentialBody => SelectedConnectionProvider is { Kind: ConnectionDialogKind.Credential } row
         && (!row.IsMetron || MetronTabs.SelectedKey == MetronTabKeys.Account);
 
+    public bool ShowVerseDbSyncBody => SelectedConnectionProvider?.IsVerseDB == true;
+
     public bool ShowMetronSyncBody => IsMetronSelected && MetronTabs.SelectedKey == MetronTabKeys.Sync;
 
     public bool ShowMetronActivityBody => IsMetronSelected && MetronTabs.SelectedKey == MetronTabKeys.Activity;
@@ -258,6 +260,7 @@ public partial class PreferencesScreenViewModel
         OnPropertyChanged(nameof(IsMetronSelected));
         OnPropertyChanged(nameof(ShowCredentialBody));
         OnPropertyChanged(nameof(ShowMetronSyncBody));
+        OnPropertyChanged(nameof(ShowVerseDbSyncBody));
         OnPropertyChanged(nameof(ShowMetronActivityBody));
         OnPropertyChanged(nameof(ShowGcdBody));
         OnPropertyChanged(nameof(ShowBehaviorBody));

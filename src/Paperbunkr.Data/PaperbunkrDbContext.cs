@@ -143,12 +143,23 @@ public partial class PaperbunkrDbContext : DbContext
     public DbSet<Publisher> Publishers => Set<Publisher>();
 
     public DbSet<ComicMetadataExternalId> ComicMetadataExternalIds => Set<ComicMetadataExternalId>();
+    public DbSet<IssueUniverseEvidence> IssueUniverseEvidence => Set<IssueUniverseEvidence>();
+    public DbSet<IssueProviderStoryArcEvidence> IssueProviderStoryArcEvidence => Set<IssueProviderStoryArcEvidence>();
+    public DbSet<ContinuityUniverseLinkDismissal> ContinuityUniverseLinkDismissals => Set<ContinuityUniverseLinkDismissal>();
+    public DbSet<ContinuityUniverseAutoLink> ContinuityUniverseAutoLinks => Set<ContinuityUniverseAutoLink>();
+    public DbSet<AccountSyncLink> AccountSyncLinks => Set<AccountSyncLink>();
 
     public DbSet<EntityPageState> EntityPageStates => Set<EntityPageState>();
 
     public DbSet<EntityAlias> EntityAliases => Set<EntityAlias>();
 
     public DbSet<EntityFact> EntityFacts => Set<EntityFact>();
+
+    public DbSet<EntityRelatedList> EntityRelatedLists => Set<EntityRelatedList>();
+
+    public DbSet<EntityRelatedPage> EntityRelatedPages => Set<EntityRelatedPage>();
+
+    public DbSet<EntityRelatedItem> EntityRelatedItems => Set<EntityRelatedItem>();
 
     public DbSet<EntityCatalogIssue> EntityCatalogIssues => Set<EntityCatalogIssue>();
 
@@ -1674,7 +1685,54 @@ public partial class PaperbunkrDbContext : DbContext
         modelBuilder.Entity<EntityFact>(builder =>
         {
             builder.HasKey(e => e.Id);
+            builder.Property(e => e.SourceKind).HasDefaultValue(EntityFactSourceKind.ExistingLegacy);
+            builder.Property(e => e.IsOriginalLanguage).HasDefaultValue(false);
             builder.HasIndex(e => new { e.Kind, e.EntityId });
+            builder.HasIndex(e => new { e.Kind, e.EntityId, e.FactKind, e.SourceKind, e.Position })
+                .IsUnique()
+                .HasFilter("\"SourceKind\" <> 1");
+            builder.HasIndex(e => new { e.Kind, e.EntityId, e.FactKind, e.SourceKind, e.SourceProvider, e.Position })
+                .IsUnique()
+                .HasFilter("\"SourceKind\" = 1");
+        });
+
+        modelBuilder.Entity<EntityRelatedList>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Property(e => e.ExternalOwnerId).IsRequired();
+            builder.Property(e => e.CurrentGeneration).HasDefaultValue(0);
+            builder.Property(e => e.Status).HasDefaultValue(EntityRelatedListStatus.Idle);
+            builder.HasIndex(e => new { e.OwnerKind, e.OwnerId, e.Provider, e.Relation, e.ExternalOwnerId }).IsUnique();
+            builder.Ignore(e => e.Pages);
+            builder.Ignore(e => e.PendingPages);
+            builder.Ignore(e => e.Items);
+            builder.HasMany(e => e.StoredPages)
+                .WithOne(e => e.List)
+                .HasForeignKey(e => e.EntityRelatedListId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EntityRelatedPage>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Ignore(e => e.NoStore);
+            builder.Ignore(e => e.Items);
+            builder.Property(e => e.NoCache).HasDefaultValue(false);
+            builder.Property(e => e.MustRevalidate).HasDefaultValue(false);
+            builder.HasAlternateKey(e => new { e.EntityRelatedListId, e.Generation, e.PageNumber });
+        });
+
+        modelBuilder.Entity<EntityRelatedItem>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Property(e => e.ExternalId).IsRequired();
+            builder.Property(e => e.Name).IsRequired();
+            builder.HasIndex(e => new { e.EntityRelatedListId, e.Generation, e.Position }).IsUnique();
+            builder.HasOne(e => e.Page)
+                .WithMany(e => e.StoredItems)
+                .HasForeignKey(e => new { e.EntityRelatedListId, e.Generation, e.PageNumber })
+                .HasPrincipalKey(e => new { e.EntityRelatedListId, e.Generation, e.PageNumber })
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<EntityCatalogIssue>(builder =>
@@ -1688,6 +1746,51 @@ public partial class PaperbunkrDbContext : DbContext
             builder.HasKey(e => e.Id);
             builder.HasIndex(e => new { e.EntityKind, e.EntityId, e.Provider }).IsUnique();
             builder.HasIndex(e => new { e.EntityKind, e.Provider, e.ExternalId }).IsUnique();
+        });
+
+        modelBuilder.Entity<IssueUniverseEvidence>(builder =>
+        {
+            builder.HasKey(e => e.Id);
+            builder.Property(e => e.ExternalUniverseId).IsRequired().HasMaxLength(64);
+            builder.Property(e => e.Name).IsRequired().HasMaxLength(256);
+            builder.HasIndex(e => new { e.IssueId, e.Provider, e.ExternalUniverseId }).IsUnique();
+            builder.HasIndex(e => new { e.Provider, e.ExternalUniverseId });
+            builder.HasOne(e => e.Issue).WithMany(i => i.ProviderUniverseEvidence)
+                .HasForeignKey(e => e.IssueId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IssueProviderStoryArcEvidence>(builder =>
+        {
+            builder.HasIndex(e => new { e.IssueId, e.Provider, e.ExternalStoryArcId }).IsUnique();
+            builder.HasIndex(e => new { e.Provider, e.ExternalStoryArcId });
+            builder.Property(e => e.ExternalStoryArcId).HasMaxLength(64).IsRequired();
+            builder.Property(e => e.Name).HasMaxLength(256).IsRequired();
+            builder.HasOne(e => e.Issue).WithMany(i => i.ProviderStoryArcEvidence)
+                .HasForeignKey(e => e.IssueId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ContinuityUniverseLinkDismissal>(builder =>
+        {
+            builder.HasKey(d => d.Id);
+            builder.Property(d => d.MetronUniverseId).IsRequired().HasMaxLength(64);
+            builder.Property(d => d.VerseDbUniverseId).IsRequired().HasMaxLength(64);
+            builder.HasIndex(d => new { d.MetronUniverseId, d.VerseDbUniverseId }).IsUnique();
+        });
+
+        modelBuilder.Entity<ContinuityUniverseAutoLink>(builder =>
+        {
+            builder.HasKey(l => l.Id);
+            builder.Property(l => l.MetronUniverseId).IsRequired().HasMaxLength(64);
+            builder.Property(l => l.VerseDbUniverseId).IsRequired().HasMaxLength(64);
+            builder.Property(l => l.AddedSeriesIds).IsRequired();
+            builder.HasIndex(l => new { l.MetronUniverseId, l.VerseDbUniverseId }).IsUnique();
+        });
+
+        modelBuilder.Entity<AccountSyncLink>(builder =>
+        {
+            builder.HasKey(l => l.Id);
+            builder.Property(l => l.RemoteId).IsRequired().HasMaxLength(64);
+            builder.HasIndex(l => new { l.Provider, l.Kind, l.LocalId }).IsUnique();
         });
 
         modelBuilder.Entity<MetronSyncLink>(builder =>

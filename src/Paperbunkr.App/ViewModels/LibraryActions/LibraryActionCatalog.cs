@@ -33,7 +33,22 @@ public sealed record LibraryBarItem(ContextMenuEntry? Entry, bool IsSeparator, b
 
     public string Label => Entry?.Header ?? string.Empty;
 
-    public bool ShowsLabel => ActionId is "bar-mark-read" or "add-to" or "delete";
+    public bool ShowsLabel => ActionId is "edit" or "bar-mark-read" or "add-to" or "remove-collection" or "delete" or MoreId;
+
+    public const string MoreId = "more";
+
+    public bool IsPrimary => ActionId is "edit" or "bar-mark-read" or "add-to" or "remove-collection" or "delete" or "clear-selection";
+
+    public string BarText => ActionId switch
+    {
+        "edit" => "Edit",
+        "bar-mark-read" => "Mark read",
+        "add-to" => "Add to",
+        "remove-collection" => "Remove",
+        "delete" => "Delete…",
+        MoreId => "More",
+        _ => Label,
+    };
 
     public Symbol Icon => Entry?.Icon ?? Symbol.Circle;
 

@@ -14,5 +14,7 @@ public sealed class RibbonSegment
 
     public object? Tag { get; init; }
 
+    public System.Collections.Generic.IReadOnlyList<BookNoteEntry> Flags { get; init; } = [];
+
     public bool CanOpen => !IsGhost && Tag is not null;
 }

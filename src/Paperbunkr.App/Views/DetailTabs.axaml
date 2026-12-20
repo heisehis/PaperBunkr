@@ -117,10 +117,10 @@
             <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
         </Style>
         <Style Selector="TextBlock.runHeader">
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-            <Setter Property="Margin" Value="0,4,0,10" />
+            <Setter Property="Margin" Value="0,4,0,12" />
         </Style>
         <Style Selector="Grid.issueRow">
             <Setter Property="Cursor" Value="Hand" />
@@ -144,25 +144,25 @@
             <Setter Property="Background" Value="{DynamicResource PbAccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusSm}" />
         </Style>
 
         <Style Selector="Button.trackerChip">
-            <Setter Property="Background" Value="{DynamicResource PbSurfaceAltBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
-            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Padding" Value="12,4" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
         <Style Selector="TextBlock.posterCaption">
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMicro}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         </Style>
         <Style Selector="ContentPresenter:nth-child(1) > TextBlock.posterCaption">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeCaption}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         </Style>
@@ -181,11 +181,11 @@
                         <Border Classes="readShade" IsVisible="{Binding IsRead}" />
                         <Border HorizontalAlignment="Center" VerticalAlignment="Top" Padding="8,1"
                                 Background="{DynamicResource PbBadgeBrush}" CornerRadius="0,0,6,6" IsVisible="{Binding IsNextUp}">
-                            <TextBlock Text="NEXT UP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                            <TextBlock Text="NEXT UP" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
                         </Border>
                         <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4,4,4,8" Padding="4,2"
                                 Background="{DynamicResource PbAccentBrush}" CornerRadius="{DynamicResource PbRadiusSm}" IsVisible="{Binding IsReadingNow}">
-                            <TextBlock Text="Reading now" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
+                            <TextBlock Text="Reading now" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="Bold" Foreground="{DynamicResource PbBadgeTextBrush}" />
                         </Border>
                         <pbc:StatusBadge Variant="InProgress" IconSize="{StaticResource PbIconSizeSm}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
@@ -196,7 +196,7 @@
                         <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4,4,4,8"
                                 Background="{DynamicResource PbSurface0Brush}" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="1"
                                 CornerRadius="{DynamicResource PbRadiusSm}" Padding="4,1" IsVisible="{Binding ShowPosterEditionRibbon}">
-                            <TextBlock Text="{Binding EditionRibbonLabel}" FontSize="10" FontWeight="Bold"
+                            <TextBlock Text="{Binding EditionRibbonLabel}" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="Bold"
                                        Foreground="{DynamicResource PbAccentTextBrush}" />
                         </Border>
                         <ProgressBar VerticalAlignment="Bottom" Minimum="0" Maximum="1" Value="{Binding ReadFraction}" MinWidth="0" MinHeight="4" Height="4"
@@ -211,7 +211,7 @@
                             <Button Classes="tileAction go" Focusable="False" Click="OnTileReadClick" AutomationProperties.Name="{Binding Title, StringFormat='Read {0}'}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <fi:SymbolIcon Symbol="Play" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Read" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Text="Read" FontSize="{DynamicResource PbFontSizeMeta}" FontWeight="Bold" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="tileAction" Focusable="False" Click="OnTileMoreClick" AutomationProperties.Name="{Binding Title, StringFormat='More actions for {0}'}">
@@ -253,7 +253,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:DetailListCell">
                             <TextBlock Width="{Binding Width}" Text="{Binding Text}" VerticalAlignment="Center" Margin="8,0"
-                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextMutedBrush}" FontSize="12"
+                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PbTextMutedBrush}" FontSize="{DynamicResource PbFontSizeMeta}"
                                        ToolTip.Tip="{Binding AccessibleLabel}" AutomationProperties.Name="{Binding AccessibleLabel}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -271,21 +271,21 @@
                             Background="{Binding CoverBrush}" VerticalAlignment="Top">
                         <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
                     </Border>
-                    <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="4">
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
                         <Grid ColumnDefinitions="Auto,*">
                             <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,2,4,0">
                                 <pbc:StatusBadge Variant="Read" IconSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding ShowCardReadStatus}" />
                                 <pbc:StatusBadge Variant="InProgress" IconSize="{StaticResource PbIconSizeXs}" IsVisible="{Binding ShowCardProgressStatus}" />
                                 <pbc:StatusBadge Variant="Unread" IsVisible="{Binding ShowCardUnreadStatus}" />
                             </Panel>
-                            <TextBlock Grid.Column="1" Text="{Binding CardHeadline}" FontSize="13" FontWeight="SemiBold"
+                            <TextBlock Grid.Column="1" Text="{Binding CardHeadline}" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PbTextBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                        IsVisible="{Binding ShowCardTitle}" />
                         </Grid>
-                        <TextBlock Text="{Binding CardSecondLine}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="{Binding CardSecondLine}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding ShowCardProgress}" />
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <Button Content="{Binding CardActionLabel}" Padding="10,2" FontSize="11" FontWeight="SemiBold"
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Content="{Binding CardActionLabel}" Padding="12,2" FontSize="{DynamicResource PbFontSizeCaption}" FontWeight="SemiBold"
                                     CornerRadius="{DynamicResource PbRadiusSm}" Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}"
                                     BorderThickness="0"
                                     Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).OpenIssueInReaderCommand}"
@@ -422,22 +422,22 @@
                     CornerRadius="{DynamicResource PbRadiusSm}" Padding="12">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Relationship:" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                        <TextBlock Text="Relationship:" FontSize="{DynamicResource PbFontSizeMeta}" VerticalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
                         <pbc:SuggestBox IsStrict="True" Suggestions="{Binding RelationTypeNames}"
-                                        Text="{Binding SelectedRelationTypeOptionText}" MinWidth="160" FontSize="12" />
+                                        Text="{Binding SelectedRelationTypeOptionText}" MinWidth="160" FontSize="{DynamicResource PbFontSizeMeta}" />
                     </StackPanel>
-                    <TextBox Text="{Binding RelationSearchQuery}" PlaceholderText="Search for a series or collection…" FontSize="12" />
+                    <TextBox Text="{Binding RelationSearchQuery}" PlaceholderText="Search for a series or collection…" FontSize="{DynamicResource PbFontSizeMeta}" />
                     <ItemsControl ItemsSource="{Binding RelationSearchResults}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:RelationSearchResult">
-                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,2"
-                                        Background="Transparent" BorderThickness="0" FontSize="13"
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,8" Margin="0,2"
+                                        Background="Transparent" BorderThickness="0" FontSize="{DynamicResource PbFontSizeBody}"
                                         Foreground="{DynamicResource PbTextMutedBrush}"
                                         Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).AddRelationCommand}"
                                         CommandParameter="{Binding}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="{Binding Name}" />
-                                        <TextBlock Text="{Binding Kind}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Kind}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </DataTemplate>
@@ -460,22 +460,22 @@
                                   ClickCommand="{Binding OpenRelatedSeriesCommand}" />
             </Border>
 
-            <StackPanel Spacing="6" IsVisible="{Binding HasExternalRelationPlaceholders}">
-                <TextBlock Text="Not in your library" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
+            <StackPanel Spacing="8" IsVisible="{Binding HasExternalRelationPlaceholders}">
+                <TextBlock Text="Not in your library" FontSize="{DynamicResource PbFontSizeMeta}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextMutedBrush}" />
                 <ItemsControl ItemsSource="{Binding ExternalRelationPlaceholders}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ExternalRelationPlaceholderSample">
-                            <Border Background="{DynamicResource PbSurfaceAltBrush}" CornerRadius="{DynamicResource PbRadius}"
-                                    Padding="10,4" Margin="0,0,6,6">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding RelationTypeLabel}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding TargetTitle}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}"
+                                    Padding="12,4" Margin="0,0,8,8">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding RelationTypeLabel}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding TargetTitle}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                     <Border IsVisible="{Binding HasSourceLabel}" Background="{DynamicResource PbAccentSoftBrush}"
                                             CornerRadius="{StaticResource PbRadiusChip}" Padding="4,1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SourceLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbAccentBrush}" />
+                                        <TextBlock Text="{Binding SourceLabel}" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="SemiBold" Foreground="{DynamicResource PbAccentBrush}" />
                                     </Border>
                                     <Button Classes="iconButton" IsVisible="{Binding HasUrl}" VerticalAlignment="Center"
                                             Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="{Binding TargetUrl}"
@@ -532,32 +532,32 @@
             <Border Classes="card">
                 <StackPanel Spacing="4">
                     <WrapPanel Margin="0,0,0,8">
-                        <TextBlock Text="Continuities" FontSize="13" FontWeight="SemiBold"
+                        <TextBlock Text="Continuities" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="0,0,12,4" />
                         <Button Margin="0,0,8,4" Classes="secondary sm" Command="{Binding ToggleAddContinuityCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
                                 <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="Add to Continuity" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Margin="0,0,8,4" Classes="secondary sm" Command="{Binding LookUpContinuityCommand}" IsVisible="{Binding !IsMangaDetailHost}" ToolTip.Tip="Read this series' universes from Metron and add it to them">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
                                 <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="Look up on Metron" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                     </WrapPanel>
-                    <TextBlock Text="{Binding ContinuityLookupResult}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
-                               Margin="0,0,0,6" IsVisible="{Binding ContinuityLookupResult, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{Binding ContinuityLookupResult}" FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}"
+                               Margin="0,0,0,8" IsVisible="{Binding ContinuityLookupResult, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                     <Border IsVisible="{Binding IsAddingContinuity}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                             CornerRadius="{DynamicResource PbRadiusSm}" Padding="12" Margin="0,0,0,8">
                         <StackPanel Spacing="8">
-                            <TextBox Text="{Binding ContinuitySearchQuery}" PlaceholderText="Search or create a continuity…" FontSize="12" />
+                            <TextBox Text="{Binding ContinuitySearchQuery}" PlaceholderText="Search or create a continuity…" FontSize="{DynamicResource PbFontSizeMeta}" />
                             <ItemsControl ItemsSource="{Binding ContinuitySearchResults}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:ContinuitySearchResult">
-                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,2"
-                                                Background="Transparent" BorderThickness="0" FontSize="13"
+                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,8" Margin="0,2"
+                                                Background="Transparent" BorderThickness="0" FontSize="{DynamicResource PbFontSizeBody}"
                                                 Foreground="{DynamicResource PbTextMutedBrush}"
                                                 Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).AddContinuityCommand}"
                                                 CommandParameter="{Binding}">
@@ -574,8 +574,8 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:ContinuityChip">
-                                <Border Background="{DynamicResource PbSurfaceAltBrush}" CornerRadius="{DynamicResource PbRadius}" Padding="10,4" Margin="0,0,6,6">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}" Padding="12,4" Margin="0,0,8,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button Content="{Binding Name}" Classes="ghost" Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).OpenContinuityChipCommand}" CommandParameter="{Binding}" />
                                         <Button AutomationProperties.Name="Remove from this continuity" Classes="iconButton sm"
                                                 Foreground="{DynamicResource PbTextMutedBrush}"
@@ -592,10 +592,10 @@
             <Border Classes="card">
                 <StackPanel Spacing="4">
                     <WrapPanel Margin="0,0,0,8">
-                        <TextBlock Text="Collections" FontSize="13" FontWeight="SemiBold"
+                        <TextBlock Text="Collections" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" Margin="0,0,12,4" />
                         <Button Margin="0,0,8,4" Classes="secondary sm" Command="{Binding ToggleAddCollectionCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
                                 <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="Add to Collection" VerticalAlignment="Center" />
                             </StackPanel>
@@ -604,12 +604,12 @@
                     <Border IsVisible="{Binding IsAddingCollection}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                             CornerRadius="{DynamicResource PbRadiusSm}" Padding="12" Margin="0,0,0,8">
                         <StackPanel Spacing="8">
-                            <TextBox Text="{Binding CollectionSearchQuery}" PlaceholderText="Search or create a collection…" FontSize="12" />
+                            <TextBox Text="{Binding CollectionSearchQuery}" PlaceholderText="Search or create a collection…" FontSize="{DynamicResource PbFontSizeMeta}" />
                             <ItemsControl ItemsSource="{Binding CollectionSearchResults}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:CollectionSearchResult">
-                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,2"
-                                                Background="Transparent" BorderThickness="0" FontSize="13"
+                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,8" Margin="0,2"
+                                                Background="Transparent" BorderThickness="0" FontSize="{DynamicResource PbFontSizeBody}"
                                                 Foreground="{DynamicResource PbTextMutedBrush}"
                                                 Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).AddCollectionCommand}"
                                                 CommandParameter="{Binding}">
@@ -626,9 +626,9 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:CollectionChip">
-                                <Border Background="{DynamicResource PbSurfaceAltBrush}" CornerRadius="{DynamicResource PbRadius}" Padding="10,4" Margin="0,0,6,6">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}" Padding="12,4" Margin="0,0,8,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                         <Button AutomationProperties.Name="Remove from this collection" Classes="iconButton sm"
                                                 Foreground="{DynamicResource PbTextMutedBrush}"
                                                 Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).RemoveCollectionCommand}"
@@ -644,28 +644,31 @@
             </StackPanel>
         </Grid>
 
-        <Grid IsVisible="{Binding IsDetailsTab}" controls:Replace.On="{Binding IsDetailsTab}" Margin="0,16,0,0"
-              ColumnDefinitions="*,360" ColumnSpacing="16">
-            <StackPanel Spacing="12">
+        <StackPanel IsVisible="{Binding IsDetailsTab}" controls:Replace.On="{Binding IsDetailsTab}" Margin="0,16,0,0" Spacing="12">
                 <Border Classes="card">
                     <Grid ColumnDefinitions="*,*">
                         <StackPanel Grid.Column="0" Margin="0,0,28,0">
-                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                 <fi:SymbolIcon Symbol="Building" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="PUBLISHER" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="PUBLISHER" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                             <pbc:BrandMark Family="Publisher" Value="{Binding Publisher}" Year="{Binding PublisherYear}" ShowText="True" MarkSize="18"
                                            HorizontalAlignment="Left" Foreground="{DynamicResource PbTextBrush}" />
+                            <TextBlock Text="{Binding SeriesClassificationText}" FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}"
+                                       IsVisible="{Binding SeriesClassificationText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" Margin="0,4,0,0" />
+                            <TextBlock IsVisible="{Binding IsVerseDbSeriesLinked}" Classes="pbTextMeta" Margin="0,4,0,0">
+                                <Button Classes="linkText" Content="Data from VerseDB" Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="https://versedb.com/" />
+                            </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                 <fi:SymbolIcon Symbol="BookArrowClockwise" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="READING MODE" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="READING MODE" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                             <pbc:SuggestBox Text="{Binding ReadingModeText}" Suggestions="{Binding ReadingModeOptions}" IsStrict="True"
-                                            HorizontalAlignment="Left" MinWidth="200" FontSize="13"
+                                            HorizontalAlignment="Left" MinWidth="200" FontSize="{DynamicResource PbFontSizeBody}"
                                             AutomationProperties.Name="Reading mode" ToolTip.Tip="{Binding ReadingModeDescription}" />
-                            <TextBlock Text="{Binding ReadingModeDescription}" FontSize="11" TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,4,0,0"
+                            <TextBlock Text="{Binding ReadingModeDescription}" FontSize="{DynamicResource PbFontSizeCaption}" TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,4,0,0"
                                        Foreground="{DynamicResource PbTextMutedBrush}" />
                         </StackPanel>
                     </Grid>
@@ -674,38 +677,38 @@
                 <Border Classes="card">
                     <Grid ColumnDefinitions="*,*,*">
                         <StackPanel Grid.Column="0" Margin="0,0,28,0">
-                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                 <fi:SymbolIcon Symbol="AutoFit" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="SERIES FIT MODE" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="SERIES FIT MODE" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Text="{Binding SeriesFitDefaultLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding SeriesFitDefaultLabel}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
                                 <Button Content="Clear" Command="{Binding ClearSeriesFitDefaultCommand}" IsVisible="{Binding HasSeriesFitDefault}"
-                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="12"
+                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="{DynamicResource PbFontSizeMeta}"
                                         Foreground="{DynamicResource PbTextMutedBrush}" />
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,28,0">
-                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                 <fi:SymbolIcon Symbol="ArrowRotateClockwise" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="SERIES AUTO-ROTATE" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="SERIES AUTO-ROTATE" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Text="{Binding SeriesAutoRotateDefaultLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding SeriesAutoRotateDefaultLabel}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
                                 <Button Content="Clear" Command="{Binding ClearSeriesAutoRotateDefaultCommand}" IsVisible="{Binding HasSeriesAutoRotateDefault}"
-                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="12"
+                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="{DynamicResource PbFontSizeMeta}"
                                         Foreground="{DynamicResource PbTextMutedBrush}" />
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                 <fi:SymbolIcon Symbol="Color" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="SERIES READER PROFILE" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="SERIES READER PROFILE" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Text="{Binding SeriesProfileLabel}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding SeriesProfileLabel}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
                                 <Button Content="Clear" Command="{Binding ClearSeriesProfileCommand}" IsVisible="{Binding HasSeriesProfile}"
-                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="12"
+                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FontSize="{DynamicResource PbFontSizeMeta}"
                                         Foreground="{DynamicResource PbTextMutedBrush}" />
                             </StackPanel>
                         </StackPanel>
@@ -718,34 +721,36 @@
                         <views:CreditsTagsBody DataContext="{Binding Band}" ShowCredits="False" />
                     </StackPanel>
                 </Border>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="12">
                 <Border Classes="card" IsVisible="{Binding ShowCreditRoles}">
                     <StackPanel Spacing="12">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <fi:SymbolIcon Symbol="People" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="CREDITS" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <TextBlock Classes="pbTextSection" Text="Credits" />
                         <ItemsControl ItemsSource="{Binding CreditRoles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="220" MaxColumns="4" Gap="16" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:CreditRoleGroup">
-                                    <Grid ColumnDefinitions="130,*" Margin="0,0,0,8">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="pbTextOverline" Text="{Binding Label}" />
+                                        <ItemsControl ItemsSource="{Binding Chips}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:TagPillViewModel">
-                                                    <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,0,10,0" Cursor="Hand">
-                                                        <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="20" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" IsVisible="{Binding HasImage}" VerticalAlignment="Center">
-                                                            <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
-                                                        </Border><TextBlock Text="{Binding Value}" Classes="pbTextBody" VerticalAlignment="Center" /></StackPanel>
+                                                    <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,2"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand" AutomationProperties.Name="{Binding Value}">
+                                                        <Grid ColumnDefinitions="24,*" ColumnSpacing="8">
+                                                            <Border Width="24" Height="24" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                                <Panel>
+                                                                    <fi:SymbolIcon Symbol="Person" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" IsVisible="{Binding !HasImage}" />
+                                                                    <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
+                                                                </Panel>
+                                                            </Border>
+                                                            <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding Value}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        </Grid>
                                                     </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                    </Grid>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -753,20 +758,23 @@
                 </Border>
 
                 <Border Classes="card" IsVisible="{Binding ShowAdditionalDetails}">
-                    <StackPanel Spacing="10">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <fi:SymbolIcon Symbol="TextAlignLeft" FontSize="{StaticResource PbIconSizeXs}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="ADDITIONAL DETAILS" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="ADDITIONAL DETAILS" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding AdditionalDetails}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="360" Gap="16" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:DetailFieldRow">
-                                    <Grid ColumnDefinitions="130,*" Margin="0,0,0,6">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Top" />
+                                    <Grid ColumnDefinitions="130,*" Margin="0,0,0,8">
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Top" />
                                         <Button Grid.Column="1" Classes="creditName" Content="{Binding Value}" Command="{Binding OpenLinkCommand}"
                                                 IsVisible="{Binding IsLink}" Background="Transparent" BorderThickness="0" Padding="0"
                                                 HorizontalAlignment="Left" HorizontalContentAlignment="Left" Cursor="Hand" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" Foreground="{DynamicResource PbTextBrush}"
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}"
                                                    TextWrapping="Wrap" IsVisible="{Binding !IsLink}" />
                                     </Grid>
                                 </DataTemplate>
@@ -774,8 +782,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </Grid>
+        </StackPanel>
 
         <StackPanel IsVisible="{Binding IsSourcesTab}" controls:Replace.On="{Binding IsSourcesTab}" Margin="0,16,0,0" Spacing="12">
                 <Border Classes="card" IsVisible="{Binding ShowComicScraperDetailUi}">
@@ -784,12 +791,12 @@
 
                 <Border Classes="card" IsVisible="{Binding ShowDefaultSeriesDetailUi}">
                     <StackPanel Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
                             <fi:SymbolIcon Symbol="Globe" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="External Metadata" FontSize="13" FontWeight="SemiBold"
+                            <TextBlock Text="External Metadata" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             <Button Classes="secondary sm" Command="{Binding ToggleSearchMetadataCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
                                     <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                     <TextBlock Text="Link External Metadata" VerticalAlignment="Center" />
                                 </StackPanel>
@@ -801,33 +808,39 @@
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <pbc:SuggestBox IsStrict="True" Suggestions="{Binding MetadataProviderNames}"
-                                                    Text="{Binding SelectedMetadataProviderText}" Width="150" FontSize="12" />
-                                    <TextBox Text="{Binding MetadataSearchQuery}" PlaceholderText="Search…" FontSize="12" Width="220" />
-                                    <Button Content="Search" Command="{Binding SearchMetadataCommand}" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}" />
+                                                    Text="{Binding SelectedMetadataProviderText}" Width="150" FontSize="{DynamicResource PbFontSizeMeta}" />
+                                    <TextBox Text="{Binding MetadataSearchQuery}" PlaceholderText="Search…" FontSize="{DynamicResource PbFontSizeMeta}" Width="220" />
+                                    <Button Content="Search" Command="{Binding SearchMetadataCommand}" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}" />
                                 </StackPanel>
-                                <TextBlock IsVisible="{Binding IsMetadataSearchInProgress}" Text="Searching…" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                <TextBlock IsVisible="{Binding IsVerseDbMetadataProviderSelected}" Classes="pbTextMeta">
+                                    <Button Classes="linkText" Content="Data from VerseDB" Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="https://versedb.com/" />
+                                </TextBlock>
+                                <TextBlock IsVisible="{Binding IsMetadataSearchInProgress}" Text="Searching…" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <TextBlock IsVisible="{Binding MetadataSearchError, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
-                                           Text="{Binding MetadataSearchError}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                           Text="{Binding MetadataSearchError}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <ItemsControl ItemsSource="{Binding MetadataSearchResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:AniListMatchSample">
                                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
-                                                <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center"
                                                         Classes.auto="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=auto}"
                                                         Classes.review="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=review}"
                                                         Classes.reject="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=reject}">
                                                     <Border.Styles>
-                                                        <Style Selector="Border.auto"><Setter Property="Background" Value="#2E7D32" /></Style>
-                                                        <Style Selector="Border.review"><Setter Property="Background" Value="#8A6D1D" /></Style>
-                                                        <Style Selector="Border.reject"><Setter Property="Background" Value="{DynamicResource PbSurfaceAltBrush}" /></Style>
+                                                        <Style Selector="Border.auto"><Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" /></Style>
+                                                        <Style Selector="Border.review"><Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" /></Style>
+                                                        <Style Selector="Border.reject"><Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" /></Style>
+                                                        <Style Selector="Border.auto TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" /></Style>
+                                                        <Style Selector="Border.review TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" /></Style>
+                                                        <Style Selector="Border.reject TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" /></Style>
                                                     </Border.Styles>
-                                                    <TextBlock Text="{Binding TierLabel}" FontSize="10" Foreground="White" />
+                                                    <TextBlock Text="{Binding TierLabel}" FontSize="{DynamicResource PbFontSizeMicro}" />
                                                 </Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                    <TextBlock Text="{Binding ConfidencePercent, StringFormat='{}{0}% match'}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <TextBlock Text="{Binding ConfidencePercent, StringFormat='{}{0}% match'}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                                 </StackPanel>
-                                                <Button Grid.Column="2" Content="Link" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}"
+                                                <Button Grid.Column="2" Content="Link" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}"
                                                         Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}" BorderThickness="0"
                                                         Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).LinkMetadataCommand}"
                                                         CommandParameter="{Binding}" />
@@ -838,7 +851,7 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock IsVisible="{Binding !HasExternalLinks}" Text="Not linked to any external metadata source yet." FontSize="13"
+                        <TextBlock IsVisible="{Binding !HasExternalLinks}" Text="Not linked to any external metadata source yet." FontSize="{DynamicResource PbFontSizeBody}"
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
                         <ItemsControl ItemsSource="{Binding ExternalLinks}">
                             <ItemsControl.ItemsPanel>
@@ -846,8 +859,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ExternalLinkSample">
-                                    <Border Background="{DynamicResource PbSurfaceAltBrush}" CornerRadius="{DynamicResource PbRadius}" Padding="10,4" Margin="0,0,6,6">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Border Background="{DynamicResource PbSurface3Brush}" CornerRadius="{DynamicResource PbRadius}" Padding="12,4" Margin="0,0,8,8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
                                             <pbc:BrandMark Family="Service" Value="{Binding ProviderLabel}" ShowText="True"
                                                            MarkSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource PbTextMutedBrush}" />
@@ -867,27 +880,27 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="{Binding CoverApplyStatus}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}"
+                        <TextBlock Text="{Binding CoverApplyStatus}" FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}"
                                    IsVisible="{Binding CoverApplyStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                 </Border>
 
                 <Border Classes="card" IsVisible="{Binding ShowDefaultSeriesDetailUi}">
                     <StackPanel Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
                             <fi:SymbolIcon Symbol="CloudSync" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextFaintBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="Trackers" FontSize="13" FontWeight="SemiBold"
+                            <TextBlock Text="Trackers" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             <Button Classes="secondary sm" Command="{Binding ToggleLinkTrackerCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
                                     <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                     <TextBlock Text="Link for Tracking" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <Button IsVisible="{Binding HasTrackerLinks}"
-                                    Command="{Binding SyncToTrackersCommand}" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}"
-                                    Background="{DynamicResource PbSurfaceAltBrush}" Foreground="{DynamicResource PbTextMutedBrush}" BorderThickness="0">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    Command="{Binding SyncToTrackersCommand}" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}"
+                                    Background="{DynamicResource PbSurface3Brush}" Foreground="{DynamicResource PbTextMutedBrush}" BorderThickness="0">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
                                     <fi:SymbolIcon Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                     <TextBlock Text="Sync with Trackers" VerticalAlignment="Center" />
                                 </StackPanel>
@@ -899,33 +912,36 @@
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <pbc:SuggestBox IsStrict="True" Suggestions="{Binding TrackerServiceNames}"
-                                                    Text="{Binding SelectedTrackerServiceText}" Width="160" FontSize="12" />
-                                    <TextBox Text="{Binding TrackerSearchQuery}" PlaceholderText="Search title…" FontSize="12" Width="220" />
-                                    <Button Content="Search" Command="{Binding SearchTrackerCommand}" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}" />
+                                                    Text="{Binding SelectedTrackerServiceText}" Width="160" FontSize="{DynamicResource PbFontSizeMeta}" />
+                                    <TextBox Text="{Binding TrackerSearchQuery}" PlaceholderText="Search title…" FontSize="{DynamicResource PbFontSizeMeta}" Width="220" />
+                                    <Button Content="Search" Command="{Binding SearchTrackerCommand}" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}" />
                                 </StackPanel>
-                                <TextBlock IsVisible="{Binding IsTrackerSearchInProgress}" Text="Searching…" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                <TextBlock IsVisible="{Binding IsTrackerSearchInProgress}" Text="Searching…" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <TextBlock IsVisible="{Binding TrackerSearchError, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
-                                           Text="{Binding TrackerSearchError}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                           Text="{Binding TrackerSearchError}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 <ItemsControl ItemsSource="{Binding TrackerSearchResults}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:TrackerMatchSample">
                                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
-                                                <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                <Border Grid.Column="0" CornerRadius="{DynamicResource PbRadiusSm}" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center"
                                                         Classes.auto="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=auto}"
                                                         Classes.review="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=review}"
                                                         Classes.reject="{Binding TierClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=reject}">
                                                     <Border.Styles>
-                                                        <Style Selector="Border.auto"><Setter Property="Background" Value="#2E7D32" /></Style>
-                                                        <Style Selector="Border.review"><Setter Property="Background" Value="#8A6D1D" /></Style>
-                                                        <Style Selector="Border.reject"><Setter Property="Background" Value="{DynamicResource PbSurfaceAltBrush}" /></Style>
+                                                        <Style Selector="Border.auto"><Setter Property="Background" Value="{DynamicResource PbSuccessBrush}" /></Style>
+                                                        <Style Selector="Border.review"><Setter Property="Background" Value="{DynamicResource PbBadgeBrush}" /></Style>
+                                                        <Style Selector="Border.reject"><Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" /></Style>
+                                                        <Style Selector="Border.auto TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" /></Style>
+                                                        <Style Selector="Border.review TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbBadgeTextBrush}" /></Style>
+                                                        <Style Selector="Border.reject TextBlock"><Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" /></Style>
                                                     </Border.Styles>
-                                                    <TextBlock Text="{Binding TierLabel}" FontSize="10" Foreground="White" />
+                                                    <TextBlock Text="{Binding TierLabel}" FontSize="{DynamicResource PbFontSizeMicro}" />
                                                 </Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                    <TextBlock Text="{Binding ConfidencePercent, StringFormat='{}{0}% match'}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                                    <TextBlock Text="{Binding ConfidencePercent, StringFormat='{}{0}% match'}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                                 </StackPanel>
-                                                <Button Grid.Column="2" Content="{Binding LinkConfirm.Label}" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}"
+                                                <Button Grid.Column="2" Content="{Binding LinkConfirm.Label}" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}"
                                                         Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}" BorderThickness="0"
                                                         Command="{Binding LinkConfirm.TriggerCommand}" />
                                             </Grid>
@@ -941,7 +957,7 @@
                         <Expander Classes="errorDetails" Header="Details" IsVisible="{Binding HasTrackerSyncError}">
                             <SelectableTextBlock Text="{Binding TrackerSyncErrorDetail}" />
                         </Expander>
-                        <TextBlock IsVisible="{Binding !HasTrackerLinks}" Text="Not linked to any tracker yet." FontSize="13"
+                        <TextBlock IsVisible="{Binding !HasTrackerLinks}" Text="Not linked to any tracker yet." FontSize="{DynamicResource PbFontSizeBody}"
                                    Foreground="{DynamicResource PbTextMutedBrush}" />
                         <ItemsControl ItemsSource="{Binding TrackerLinks}">
                             <ItemsControl.ItemsPanel>
@@ -950,8 +966,8 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:TrackerLinkSample">
                                     <Button Classes="trackerChip" Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).ToggleTrackerLinkDetailsCommand}"
-                                            CommandParameter="{Binding}" Margin="0,0,6,6">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            CommandParameter="{Binding}" Margin="0,0,8,8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
                                             <pbc:BrandMark Family="Service" Value="{Binding ServiceName}" ShowText="True"
                                                            MarkSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource PbTextMutedBrush}" />
@@ -972,45 +988,45 @@
                                     <pbc:BrandMark Family="Service" Value="{Binding ServiceName}" ShowText="True"
                                                    MarkSize="{StaticResource PbIconSizeSm}" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource PbTextMutedBrush}" />
-                                    <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Loading…" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
+                                    <TextBlock Text="{Binding Status}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Loading…" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
                                                IsVisible="{Binding IsBusy}" />
                                 </StackPanel>
 
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Progress" FontSize="12" VerticalAlignment="Center"
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Progress" FontSize="{DynamicResource PbFontSizeMeta}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource PbTextMutedBrush}" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Width="140" HorizontalAlignment="Left"
                                              Text="{Binding ChapterProgressText}" beh:TextSpinner.Enabled="True" beh:TextSpinner.Minimum="0" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Score" FontSize="12" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Score" FontSize="{DynamicResource PbFontSizeMeta}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding SupportsScore}" />
                                     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding SupportsScore}">
                                         <TextBox Width="140" HorizontalAlignment="Left" Text="{Binding ScoreText}"
                                                  beh:TextSpinner.Enabled="True" beh:TextSpinner.Minimum="0" beh:TextSpinner.Maximum="5" beh:TextSpinner.Step="0.1" />
-                                        <Button Content="Use this score" Padding="8,4" FontSize="11" CornerRadius="{DynamicResource PbRadiusSm}"
-                                                Background="{DynamicResource PbSurfaceAltBrush}" Foreground="{DynamicResource PbTextMutedBrush}" BorderThickness="0"
+                                        <Button Content="Use this score" Padding="8,4" FontSize="{DynamicResource PbFontSizeCaption}" CornerRadius="{DynamicResource PbRadiusSm}"
+                                                Background="{DynamicResource PbSurface3Brush}" Foreground="{DynamicResource PbTextMutedBrush}" BorderThickness="0"
                                                 Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).UseTrackerScoreCommand}"
                                                 CommandParameter="{Binding}" ToolTip.Tip="Overwrite this series' rating with this tracker's remote score" />
                                     </StackPanel>
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Not supported by this tracker" FontSize="12"
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Not supported by this tracker" FontSize="{DynamicResource PbFontSizeMeta}"
                                                Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding !SupportsScore}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Finish date" FontSize="12" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Finish date" FontSize="{DynamicResource PbFontSizeMeta}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding SupportsFinishDate}" />
                                     <DatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding FinishDateOffset}" HorizontalAlignment="Left"
                                                 IsVisible="{Binding SupportsFinishDate}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="Not supported by this tracker" FontSize="12"
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="Not supported by this tracker" FontSize="{DynamicResource PbFontSizeMeta}"
                                                Foreground="{DynamicResource PbTextMutedBrush}" IsVisible="{Binding !SupportsFinishDate}" />
                                 </Grid>
 
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Button Content="Save to tracker" Padding="10,4" FontSize="12" CornerRadius="{DynamicResource PbRadiusSm}"
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button Content="Save to tracker" Padding="12,4" FontSize="{DynamicResource PbFontSizeMeta}" CornerRadius="{DynamicResource PbRadiusSm}"
                                             Background="{DynamicResource PbAccentBrush}" Foreground="{DynamicResource PbBadgeTextBrush}" BorderThickness="0"
                                             IsEnabled="{Binding !IsBusy}"
                                             Command="{Binding #Root.((vm:DetailTabsViewModel)DataContext).PushTrackerFieldCommand}"
                                             CommandParameter="{Binding}" />
-                                    <TextBlock Text="{Binding PushStatus}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
+                                    <TextBlock Text="{Binding PushStatus}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center"
                                                IsVisible="{Binding PushStatus, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </StackPanel>
@@ -1024,13 +1040,13 @@
             <ItemsControl ItemsSource="{Binding Activity}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:ActivitySample">
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
                             <fi:SymbolIcon Symbol="{Binding Icon}" FontSize="{StaticResource PbIconSizeSm}"
                                            Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Label}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="·" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Label}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="·" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding TimestampUtc, Converter={x:Static views:RelativeTimeConverter.Instance}}"
-                                       FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
+                                       FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -1038,18 +1054,18 @@
         </StackPanel>
 
         <StackPanel IsVisible="{Binding IsPluginsTab}" Margin="0,20,0,0" Spacing="12">
-            <TextBlock Text="Select a single issue to see plugin info for it." FontSize="13"
+            <TextBlock Text="Select a single issue to see plugin info for it." FontSize="{DynamicResource PbFontSizeBody}"
                        Foreground="{DynamicResource PbTextMutedBrush}"
                        IsVisible="{Binding FocusedIssueId, Converter={x:Static conv:ObjectConverters.IsNull}}" />
-            <TextBlock Text="Loading…" FontSize="13" Foreground="{DynamicResource PbTextMutedBrush}"
+            <TextBlock Text="Loading…" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextMutedBrush}"
                        IsVisible="{Binding IsLoadingComicInfoPanels}" />
             <ItemsControl ItemsSource="{Binding ComicInfoPanels}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:PluginInfoPanelSample">
                         <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusSm}" Padding="12" Margin="0,0,0,8">
                             <StackPanel Spacing="4">
-                                <TextBlock Text="{Binding CommandName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                                <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                <TextBlock Text="{Binding CommandName}" FontSize="{DynamicResource PbFontSizeMeta}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                                <TextBlock Text="{Binding Text}" FontSize="{DynamicResource PbFontSizeBody}" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>

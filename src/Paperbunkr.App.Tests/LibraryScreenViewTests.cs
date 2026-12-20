@@ -337,7 +337,7 @@ public class LibraryScreenViewTests : IDisposable
             var (vm, window) = Show();
 
             var searchBox = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SearchBox");
-            searchBox.Focus();
+            window.GetVisualDescendants().OfType<LibraryToolbar>().Single().FocusSearchBox();
             RunLayout(window);
             Assert.Same(searchBox, Focused(window));
 

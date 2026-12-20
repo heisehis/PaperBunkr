@@ -31,6 +31,25 @@ public class ContinuityPageViewModelTests : ContinuityScreenTestBase
     }
 
     [Fact]
+    public void Open_SurfacesMalformedAndDuplicatedLegacyMetronIdsForReview()
+    {
+        int first = SeedContinuity("First");
+        int second = SeedContinuity("Second");
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            context.Continuities.Find(first)!.MetronId = "legacy-x";
+            context.Continuities.Find(second)!.MetronId = "legacy-x";
+            context.SaveChanges();
+        }
+
+        var page = Open(first);
+
+        Assert.True(page.HasProviderUniverseIdentityWarning);
+        Assert.Contains("malformed and duplicated", page.ProviderUniverseIdentityWarning);
+        Assert.Contains("legacy-x", page.ProviderUniverseIdentityWarning);
+    }
+
+    [Fact]
     public void AddAndRemoveSeries_WriteThroughContinuityResolver()
     {
         int avengers = SeedSeries("Avengers");

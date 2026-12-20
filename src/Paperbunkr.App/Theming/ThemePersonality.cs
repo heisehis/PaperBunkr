@@ -6,6 +6,14 @@ namespace Paperbunkr.App.Theming;
 
 public static class PersonalityAxes
 {
+    public static readonly IReadOnlyList<string> SplashEffects = new[]
+    {
+        "dots", "ticker", "arcade-grid", "blueprint-draft", "matrix-rain", "screentone-impact", "kraft-fiber",
+        "golden-sunburst", "crimson-ink", "risograph-register", "dune-heat", "reading-lamplight", "abyss-current",
+        "tokyo-neon", "sunset-marquee", "canopy-leaves", "nordic-snow", "graphite-hatch", "windows-ribbon",
+        "daylight-paper", "colorblind-signal", "contrast-hardline",
+    };
+
     public static readonly IReadOnlyList<string> Rail = new[] { "left", "top" };
 
     public static readonly IReadOnlyList<string> Header = new[] { "flat", "ruled", "masthead", "hud", "sheet", "terminal" };
@@ -71,6 +79,8 @@ public sealed record ThemePersonality
 
     public string Progress { get; init; } = "smooth";
 
+    public string SplashEffect { get; init; } = "dots";
+
     public IReadOnlyList<string> Issues { get; init; } = Array.Empty<string>();
 
     public static ThemePersonality Default { get; } = new();
@@ -78,7 +88,7 @@ public sealed record ThemePersonality
     public bool IsDefault =>
         Rail == "left" && Header == "flat" && Stage == "flat" && Dialog == "card" && CoverFrame == "bare" && CoverArtFilter == "none"
         && GridColumns == 0 && Math.Abs(IconWeight - PersonalityAxes.DefaultIconWeight) < 0.001 && TypeCaps == "none" && Math.Abs(TypeTracking) < 0.001
-        && MotionCharacter == "spring" && Ambient == "none" && Ring == "glow" && Progress == "smooth";
+        && MotionCharacter == "spring" && Ambient == "none" && Ring == "glow" && Progress == "smooth" && SplashEffect == "dots";
 
     public IReadOnlyList<string> Classes
     {
@@ -159,6 +169,7 @@ public sealed record ThemePersonality
             Ambient = Pick("personality.ambient.kind", PersonalityAxes.Ambient, "none"),
             Ring = Pick("personality.ring.style", PersonalityAxes.Ring, "glow"),
             Progress = Pick("personality.progress.form", PersonalityAxes.Progress, "smooth"),
+            SplashEffect = Pick("personality.splash.effect", PersonalityAxes.SplashEffects, "dots"),
             Issues = issues,
         };
     }
@@ -198,6 +209,7 @@ public sealed record ThemePersonality
             Text("personality.ambient.kind", "none", "One static ambient layer: none, grain, halftone, scanlines, grid, dots or rain."),
             Text("personality.ring.style", "glow", "Focus, selection and progress ring style: glow, double, pixel, dashed, outline or hard."),
             Text("personality.progress.form", "smooth", "Progress bar form: smooth, segmented or thick."),
+            Text("personality.splash.effect", "dots", "A distinct, restrained splash illustration: one visual signature per built-in theme."),
         };
     }
 }

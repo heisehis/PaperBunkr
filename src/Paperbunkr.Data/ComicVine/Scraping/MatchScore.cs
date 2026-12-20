@@ -40,7 +40,7 @@ public sealed record ScoredVolume(ComicVineVolumeSearchResult Volume, MatchScore
     public double Score => Match.Total;
 }
 
-public sealed record RankedSearch(IReadOnlyList<ScoredVolume> Candidates, string BookLabel, int? ScoredYear, string? ScoredNumber = null) : IReadOnlyList<ScoredVolume>
+public sealed record RankedSearch(IReadOnlyList<ScoredVolume> Candidates, string BookLabel, int? ScoredYear, string? ScoredNumber = null, string? SearchHint = null) : IReadOnlyList<ScoredVolume>
 {
     public static RankedSearch Empty(string bookLabel = "", int? scoredYear = null, string? scoredNumber = null) => new(Array.Empty<ScoredVolume>(), bookLabel, scoredYear, scoredNumber);
 

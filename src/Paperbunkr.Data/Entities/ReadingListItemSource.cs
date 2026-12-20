@@ -58,6 +58,10 @@ public class ReadingListItemSource
 
     public string? MetronSeriesId { get; set; }
 
+    public string? VerseDbIssueId { get; set; }
+
+    public string? VerseDbSeriesId { get; set; }
+
     public MatchMethod Method { get; set; }
 
     public MatchState State { get; set; }

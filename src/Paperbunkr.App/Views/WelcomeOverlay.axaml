@@ -1,114 +1,128 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
-             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
+             mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="480"
              x:Class="Paperbunkr.App.Views.WelcomeOverlay"
              x:DataType="vm:WelcomeOverlayViewModel">
 
     <UserControl.Styles>
-        <Style Selector="Button.clickCard">
-            <Setter Property="Margin" Value="0,0,0,10" />
+        <Style Selector="Button.lookTile.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
         </Style>
-        <Style Selector="Button.clickCard.muted">
-            <Setter Property="Opacity" Value="0.55" />
+        <Style Selector="Border.shelfTile">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
-        <Style Selector="Button.clickCard.muted:pointerover">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="TextBlock.setupCardTitle">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
-        </Style>
-        <Style Selector="TextBlock.setupCardDescription">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="Margin" Value="0,4,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
+        <Style Selector="Border.shelfTile fi|SymbolIcon">
+            <Setter Property="Foreground" Value="{DynamicResource PbAccentTextBrush}" />
+            <Setter Property="FontSize" Value="{StaticResource PbIconSizeLg}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
-    <controls:FirstLookShell Title="Welcome to Paperbunkr"
-                             Subtitle="Let's point it at your library — you can add more any time.">
+    <Border Classes="floatingPanel" Width="920" ClipToBounds="True">
+        <Grid ColumnDefinitions="432,*">
 
-        <StackPanel>
-            <TextBlock Classes="pbTextOverline" Text="PICK A LOOK" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding Looks}" Margin="0,0,0,16">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="8" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:WelcomeOverlayViewModel+Look">
-                        <Panel Width="116">
-                        <Button Classes="clickCard" Padding="8" HorizontalAlignment="Stretch" Margin="0"
-                                Command="{Binding Apply}" AutomationProperties.Name="{Binding Name}">
-                            <StackPanel Spacing="6">
-                                <Border Height="40" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Surface}" Padding="8">
-                                    <Border Height="6" Width="36" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Accent}" />
-                                </Border>
-                                <TextBlock Classes="pbTextMeta" Text="{Binding Name}" HorizontalAlignment="Center" />
+            <Border Background="{DynamicResource PbSurface0Brush}" Padding="16"
+                    BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,1,0">
+                <StackPanel Spacing="12" VerticalAlignment="Center">
+                    <Border CornerRadius="{DynamicResource PbRadiusLg}" ClipToBounds="True"
+                            BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
+                            AutomationProperties.AccessibilityView="Raw">
+                        <Viewbox Width="398">
+                            <views:SplashEffectLayer x:Name="Preview" Width="512" Height="372" />
+                        </Viewbox>
+                    </Border>
+                    <TextBlock Classes="pbTextOverline" Text="PICK A LOOK" />
+                    <ItemsControl ItemsSource="{Binding Looks}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WelcomeOverlayViewModel+Look">
+                                <Panel Margin="0,0,4,0">
+                                    <Button Classes="clickCard lookTile" Classes.selected="{Binding IsActive}" Padding="8"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding Apply}" AutomationProperties.Name="{Binding Name}">
+                                        <StackPanel Spacing="8">
+                                            <Border Height="28" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Surface}" Padding="8">
+                                                <Border Height="4" Width="32" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="{DynamicResource PbRadiusSm}" Background="{Binding Accent}" />
+                                            </Border>
+                                            <TextBlock Classes="pbTextMeta" Text="{Binding Name}" HorizontalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="24">
+                <StackPanel Spacing="4" Margin="0,0,0,20">
+                    <TextBlock Classes="pbTextHeading" Text="Welcome to Paperbunkr" />
+                    <TextBlock Classes="pbTextBody" TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}"
+                               Text="Your shelves are empty. Fill the first one; you can add more any time." />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Spacing="12">
+                    <Button Classes="clickCard" Padding="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding AddComicFolderCommand}" AutomationProperties.AutomationId="WelcomeAddComicFolder">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <Border Classes="shelfTile"><fi:SymbolIcon Symbol="FolderOpen" /></Border>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Classes="pbTextSection" Text="Add a comic folder" />
+                                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Text="CBZ, CBR, CB7 and other comics already on disk. Your files stay where they are." />
                             </StackPanel>
-                        </Button>
-                        </Panel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                        </Grid>
+                    </Button>
 
-            <Button Classes="clickCard" Padding="16,16" Command="{Binding AddComicFolderCommand}"
-                    AutomationProperties.AutomationId="WelcomeAddComicFolder">
-                <Grid ColumnDefinitions="Auto,*">
-                    <fi:SymbolIcon Grid.Column="0" Symbol="FolderOpen" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Top" Margin="0,2,14,0" />
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Classes="setupCardTitle" Text="Add a comic folder" />
-                        <TextBlock Classes="setupCardDescription" Text="A folder of CBZ, CBR, CB7 and other comics already on disk." />
-                    </StackPanel>
+                    <Button Classes="clickCard" Padding="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding AddBookFolderCommand}" AutomationProperties.AutomationId="WelcomeAddBookFolder">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <Border Classes="shelfTile"><fi:SymbolIcon Symbol="Book" /></Border>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Classes="pbTextSection" Text="Add a book folder" />
+                                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Text="Novels in EPUB or PDF, kept on their own shelf." />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="clickCard" Padding="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding ImportFromCeCommand}" AutomationProperties.AutomationId="WelcomeImportFromCe">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <Border Classes="shelfTile"><fi:SymbolIcon Symbol="CloudArrowUp" /></Border>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Classes="pbTextSection" Text="Import from ComicRack CE" />
+                                <TextBlock Classes="pbTextMeta" TextWrapping="Wrap" Text="Bring over your series, issues and reading progress." />
+                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CeInstallDetected}">
+                                    <fi:SymbolIcon Symbol="CheckmarkCircle" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                    <TextBlock Classes="pbTextMeta" Text="Found your CE install" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,20,0,0">
+                    <Button Classes="linkText" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Command="{Binding ShowWhatsNewCommand}" Content="{Binding WhatsNewLinkText}"
+                            AutomationProperties.AutomationId="WelcomeWhatsNew" />
+                    <Button Grid.Column="1" Classes="ghost" Content="Skip for now" Command="{Binding SkipCommand}"
+                            AutomationProperties.AutomationId="WelcomeSkip" />
                 </Grid>
-            </Button>
-
-            <Button Classes="clickCard" Padding="16,16" Command="{Binding AddBookFolderCommand}"
-                    AutomationProperties.AutomationId="WelcomeAddBookFolder">
-                <Grid ColumnDefinitions="Auto,*">
-                    <fi:SymbolIcon Grid.Column="0" Symbol="Book" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Top" Margin="0,2,14,0" />
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Classes="setupCardTitle" Text="Add a book folder" />
-                        <TextBlock Classes="setupCardDescription" Text="Same idea for novels — EPUB and PDF, kept on their own shelf." />
-                    </StackPanel>
-                </Grid>
-            </Button>
-
-            <Button Classes="clickCard" Padding="16,16" Classes.muted="{Binding !CeInstallDetected}"
-                    Command="{Binding ImportFromCeCommand}"
-                    AutomationProperties.AutomationId="WelcomeImportFromCe">
-                <Grid ColumnDefinitions="Auto,*">
-                    <fi:SymbolIcon Grid.Column="0" Symbol="CloudArrowUp" FontSize="{StaticResource PbIconSizeLg}" Foreground="{DynamicResource PbAccentTextBrush}" VerticalAlignment="Top" Margin="0,2,14,0" />
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Classes="setupCardTitle" Text="Import from ComicRack CE" />
-                        <TextBlock Classes="setupCardDescription" Text="Bring over your CE library — series, issues, and reading progress." />
-                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,6,0,0" IsVisible="{Binding CeInstallDetected}">
-                            <fi:SymbolIcon Symbol="CheckmarkCircle" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbAccentTextBrush}" />
-                            <TextBlock Text="Found your CE install" Foreground="{DynamicResource PbAccentTextBrush}" FontSize="12" />
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
-            </Button>
-        </StackPanel>
-
-        <controls:FirstLookShell.Footer>
-            <Grid ColumnDefinitions="*,Auto">
-                <Button Grid.Column="0" Classes="linkText" HorizontalAlignment="Left" VerticalAlignment="Center"
-                        Command="{Binding ShowWhatsNewCommand}"
-                        Content="{Binding WhatsNewLinkText}"
-                        AutomationProperties.AutomationId="WelcomeWhatsNew" />
-                <Button Grid.Column="1" Classes="linkText" Content="Skip for now"
-                        Command="{Binding SkipCommand}"
-                        AutomationProperties.AutomationId="WelcomeSkip" />
             </Grid>
-        </controls:FirstLookShell.Footer>
-    </controls:FirstLookShell>
+        </Grid>
+    </Border>
 </UserControl>

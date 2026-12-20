@@ -37,66 +37,103 @@
             <Border Grid.Column="0" Classes="segGroup" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Button Classes="segItem segToggle" Classes.on="{Binding IsPullAll}" Command="{Binding SetPullSegmentCommand}" CommandParameter="All" AutomationProperties.Name="Everything on your pull list">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="All" /><TextBlock Classes="pbTextCaption" Text="{Binding PullAllCount}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="All" /><TextBlock Classes="pbTextCaption" Text="{Binding PullAllCount}" VerticalAlignment="Center" /></StackPanel>
                     </Button>
                     <Button Classes="segItem segToggle" Classes.on="{Binding IsPullFollowing}" Command="{Binding SetPullSegmentCommand}" CommandParameter="Following" AutomationProperties.Name="Series you follow">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Following" /><TextBlock Classes="pbTextCaption" Text="{Binding PullFollowingCount}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="Following" /><TextBlock Classes="pbTextCaption" Text="{Binding PullFollowingCount}" VerticalAlignment="Center" /></StackPanel>
                     </Button>
                     <Button Classes="segItem segToggle" Classes.on="{Binding IsPullTracked}" Command="{Binding SetPullSegmentCommand}" CommandParameter="TrackedOnly" AutomationProperties.Name="Tracked series you do not follow">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Tracked only" /><TextBlock Classes="pbTextCaption" Text="{Binding PullTrackedCount}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="Tracked only" /><TextBlock Classes="pbTextCaption" Text="{Binding PullTrackedCount}" VerticalAlignment="Center" /></StackPanel>
                     </Button>
                     <Button Classes="segItem segToggle" Classes.on="{Binding IsPullPaused}" Command="{Binding SetPullSegmentCommand}" CommandParameter="Paused" AutomationProperties.Name="Paused series">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Paused" /><TextBlock Classes="pbTextCaption" Text="{Binding PullPausedCount}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="Paused" /><TextBlock Classes="pbTextCaption" Text="{Binding PullPausedCount}" VerticalAlignment="Center" /></StackPanel>
                     </Button>
                 </StackPanel>
             </Border>
             <Button Grid.Column="2" x:Name="TrackButton" Classes="primary" Tag="TrackPopup" Click="OnMenuButtonClick"
                     AutomationProperties.AutomationId="WantedTrackSeriesButton" AutomationProperties.Name="Track a series">
-                <StackPanel Orientation="Horizontal" Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="8">
                     <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeXs}" />
                     <TextBlock Text="Track a series" />
                 </StackPanel>
             </Button>
             <Popup x:Name="TrackPopup" PlacementTarget="{Binding #TrackButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                    IsOpen="{Binding IsTrackOpen, Mode=TwoWay}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Padding="14">
-                    <StackPanel Width="460" Spacing="10">
-                                                <TextBlock Text="Track a series" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                                    <controls:SuggestBox Grid.Column="0" IsStrict="True" Width="120" Text="{Binding SeriesProviderText}" Suggestions="{x:Static vm:WantedScreenViewModel.ProviderNames}"
-                                                                         AutomationProperties.Name="Search source" AutomationProperties.AutomationId="WantedSeriesProviderSelect" />
-                                                    <TextBox Grid.Column="1" Classes="searchBox" Text="{Binding SeriesSearchText}" PlaceholderText="{Binding SeriesSearchWatermark}"
-                                                             AutomationProperties.Name="Search for a series" AutomationProperties.AutomationId="WantedSeriesSearchBox" />
-                                                    <Button Grid.Column="2" Classes="primary" Content="Search" Command="{Binding SearchSeriesCommand}" />
-                                                </Grid>
-                                                <TextBlock IsVisible="{Binding !HasSeriesProviderCredentials}" FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
-                                                           Text="This source needs its login saved under Preferences → Connections." />
-                                                <TextBlock IsVisible="{Binding HasSeriesSearchMessage}" Text="{Binding SeriesSearchMessage}" FontSize="12" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
-                    
-                                                <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasSearchResults}">
-                                                    <ItemsControl ItemsSource="{Binding SearchResults}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:VolumeResultViewModel">
-                                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
-                                                                    <Border Grid.Column="0" Width="30" Height="44" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" VerticalAlignment="Center"
-                                                                            Background="{DynamicResource PbSurface2Brush}">
-                                                                        <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
-                                                                    </Border>
-                                                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                                                        <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
-                                                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource PbTextMutedBrush}" />
-                                                                    </StackPanel>
-                                                                    <Button Grid.Column="2" Classes="ghost" Content="Track" IsVisible="{Binding !IsTracked}" VerticalAlignment="Center"
-                                                                            AutomationProperties.Name="{Binding Title, StringFormat='Track {0}'}"
-                                                                            Command="{Binding $parent[ItemsControl].((vm:WantedScreenViewModel)DataContext).TrackVolumeCommand}" CommandParameter="{Binding}" />
-                                                                    <TextBlock Grid.Column="2" Text="Tracked" IsVisible="{Binding IsTracked}" VerticalAlignment="Center"
-                                                                               FontSize="12" Foreground="{DynamicResource PbSuccessBrush}" />
-                                                                </Grid>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </ScrollViewer>
+                <Border Classes="dropdown" Padding="16">
+                    <StackPanel Width="460" Spacing="12">
+
+                                                <TextBlock Text="Track a series" FontSize="{DynamicResource PbFontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+
+                                                    <controls:SuggestBox Grid.Column="0" IsStrict="True" Width="120" Text="{Binding SeriesProviderText}" Suggestions="{x:Static vm:WantedScreenViewModel.ProviderNames}"
+
+                                                                         AutomationProperties.Name="Search source" AutomationProperties.AutomationId="WantedSeriesProviderSelect" />
+
+                                                    <TextBox Grid.Column="1" Classes="searchBox" Text="{Binding SeriesSearchText}" PlaceholderText="{Binding SeriesSearchWatermark}"
+
+                                                             AutomationProperties.Name="Search for a series" AutomationProperties.AutomationId="WantedSeriesSearchBox" />
+
+                                                    <Button Grid.Column="2" Classes="primary" Content="Search" Command="{Binding SearchSeriesCommand}" />
+
+                                                </Grid>
+
+                                                <TextBlock IsVisible="{Binding !HasSeriesProviderCredentials}" FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap"
+
+                                                           Text="This source needs its login saved under Preferences → Connections." />
+
+                                                <TextBlock IsVisible="{Binding HasSeriesSearchMessage}" Text="{Binding SeriesSearchMessage}" FontSize="{DynamicResource PbFontSizeMeta}" TextWrapping="Wrap"
+
+                                                           Foreground="{DynamicResource PbDangerBrush}" AutomationProperties.LiveSetting="Polite" />
+
+                    
+
+                                                <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasSearchResults}">
+
+                                                    <ItemsControl ItemsSource="{Binding SearchResults}">
+
+                                                        <ItemsControl.ItemTemplate>
+
+                                                            <DataTemplate x:DataType="vm:VolumeResultViewModel">
+
+                                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
+
+                                                                    <Border Grid.Column="0" Width="30" Height="44" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" VerticalAlignment="Center"
+
+                                                                            Background="{DynamicResource PbSurface2Brush}">
+
+                                                                        <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
+
+                                                                    </Border>
+
+                                                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+
+                                                                        <TextBlock Text="{Binding Title}" FontSize="{DynamicResource PbFontSizeBody}" Foreground="{DynamicResource PbTextBrush}" TextTrimming="CharacterEllipsis" />
+
+                                                                        <TextBlock Text="{Binding Subtitle}" FontSize="{DynamicResource PbFontSizeCaption}" Foreground="{DynamicResource PbTextMutedBrush}" />
+
+                                                                    </StackPanel>
+
+                                                                    <Button Grid.Column="2" Classes="ghost" Content="Track" IsVisible="{Binding !IsTracked}" VerticalAlignment="Center"
+
+                                                                            AutomationProperties.Name="{Binding Title, StringFormat='Track {0}'}"
+
+                                                                            Command="{Binding $parent[ItemsControl].((vm:WantedScreenViewModel)DataContext).TrackVolumeCommand}" CommandParameter="{Binding}" />
+
+                                                                    <TextBlock Grid.Column="2" Text="Tracked" IsVisible="{Binding IsTracked}" VerticalAlignment="Center"
+
+                                                                               FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbSuccessBrush}" />
+
+                                                                </Grid>
+
+                                                            </DataTemplate>
+
+                                                        </ItemsControl.ItemTemplate>
+
+                                                    </ItemsControl>
+
+                                                </ScrollViewer>
+
                                             </StackPanel>
                 </Border>
             </Popup>
@@ -110,7 +147,7 @@
                     </DataTemplate>
                     <DataTemplate DataType="vm:WatchedSeriesRowViewModel" x:DataType="vm:WatchedSeriesRowViewModel">
                         <Border Classes="wantSeriesRow" Classes.paused="{Binding IsPaused}" HorizontalAlignment="Stretch">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                                 <Border Grid.Column="0" Width="34" Height="51" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" VerticalAlignment="Center"
                                         Background="{DynamicResource PbSurface2Brush}">
                                     <Image Source="{Binding Cover.Image}" Stretch="UniformToFill" />
@@ -119,14 +156,18 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="480" ToolTip.Tip="{Binding Name}" />
                                         <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding HasPausedTag}" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding PausedTag}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
+                                            <TextBlock Text="{Binding PausedTag}" FontSize="{DynamicResource PbFontSizeMicro}" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" />
                                         </Border>
                                         <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding HasStopsAfterTag}" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding StopsAfterTag}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                            <TextBlock Text="{Binding StopsAfterTag}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                         </Border>
-                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding IsOnMetronPullList}" VerticalAlignment="Center"
+                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding HasProviderBadge}" VerticalAlignment="Center"
+                                                ToolTip.Tip="Where this series is tracked">
+                                            <TextBlock Text="{Binding ProviderBadge}" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                        </Border>
+                                        <Border Classes="pbChip" Padding="8,1" IsVisible="{Binding ShowMetronPullChip}" VerticalAlignment="Center"
                                                 ToolTip.Tip="On your Metron pull list">
-                                            <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
+                                            <TextBlock Text="Metron" FontSize="{DynamicResource PbFontSizeMicro}" Foreground="{DynamicResource PbAccentTextBrush}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Classes="pbTextMeta" Text="{Binding DetailText}" TextTrimming="CharacterEllipsis" />
@@ -160,8 +201,10 @@
                 </ItemsControl.DataTemplates>
             </ItemsControl>
 
-                        <controls:EmptyState IsVisible="{Binding HasNoSeries}" Margin="0,40,0,0" VerticalAlignment="Top" Kind="Search"
-                                 Title="No series tracked yet"
+                        <controls:EmptyState IsVisible="{Binding HasNoSeries}" Margin="0,40,0,0" VerticalAlignment="Top" Kind="Search"
+
+                                 Title="No series tracked yet"
+
                                  Reason="Use Track a series to search for one. Its missing issues then show on its page, and following it requests new issues as they're released." />
             <controls:EmptyState IsVisible="{Binding HasNoPullMatches}" Margin="0,40,0,0" VerticalAlignment="Top" Kind="Search"
                                  Title="Nothing here" Reason="No series match this view. Try another segment or clear Find." />

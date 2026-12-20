@@ -17,10 +17,10 @@
     <UserControl.Styles>
         <Style Selector="TextBlock.volumeHeader">
             <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeSection}" />
             <Setter Property="LetterSpacing" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="Margin" Value="0,14,0,4" />
+            <Setter Property="Margin" Value="0,16,0,4" />
         </Style>
 
         <Style Selector="Button.chapterRow">
@@ -39,16 +39,16 @@
             <Setter Property="Opacity" Value="0.5" />
         </Style>
         <Style Selector="TextBlock.chapterNumber">
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeBody}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         </Style>
         <Style Selector="TextBlock.chapterTitle">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMeta}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         </Style>
         <Style Selector="TextBlock.chapterMeta">
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontSize" Value="{DynamicResource PbFontSizeMicro}" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -111,14 +111,14 @@
                         <Border Width="1" Background="{DynamicResource PbBorderBrush}" Margin="4,2" />
                         <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding IsChapterSortByNumber}"
                                 Command="{Binding SetChapterSortFieldCommand}" CommandParameter="{x:Static models:ChapterSortField.Number}">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
                                 <fi:SymbolIcon Symbol="TextSortAscending" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="By Number" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Classes="filterChip" Margin="0,0,8,4" Classes.active="{Binding IsChapterSortByDate}"
                                 Command="{Binding SetChapterSortFieldCommand}" CommandParameter="{x:Static models:ChapterSortField.Date}">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
                                 <fi:SymbolIcon Symbol="Calendar" FontSize="{StaticResource PbIconSizeXs}" VerticalAlignment="Center" />
                                 <TextBlock Text="By Date" VerticalAlignment="Center" />
                             </StackPanel>
@@ -132,8 +132,8 @@
                         <Button Classes="secondary" Content="Columns" Click="OnColumnsClick" />
                     </WrapPanel>
 
-                    <TextBlock IsVisible="{Binding !HasChapters}" Text="No chapters match this filter." FontSize="13"
-                               Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,10,0,0" />
+                    <TextBlock IsVisible="{Binding !HasChapters}" Text="No chapters match this filter." FontSize="{DynamicResource PbFontSizeBody}"
+                               Foreground="{DynamicResource PbTextMutedBrush}" Margin="0,12,0,0" />
 
                     <views:DetailListHeader x:Name="ChapterListHeader" Cells="{Binding ChapterHeaderCells}" IsVisible="{Binding HasChapters}"
                                             LeadingInset="56,0,0,0" Margin="94,4,0,8" />
@@ -211,7 +211,7 @@
                                 </Button>
                                 <TextBlock Grid.Column="1" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" Classes="pbTextMeta" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                                 <Button Grid.Column="2" Classes="ghost" Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}" AutomationProperties.AutomationId="CheckMissingChaptersButton">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
                                         <fi:SymbolIcon Symbol="ArrowSync" FontSize="{StaticResource PbIconSizeXs}" />
                                         <TextBlock Text="Check MangaDex" />
                                     </StackPanel>
@@ -231,7 +231,7 @@
                                 <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding HasMissing}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:MissingChapterGroup">
-                                            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" Margin="0,0,0,8">
                                                 <TextBlock Grid.Column="0" Text="{Binding Label}" Classes="pbTextMeta" Foreground="{DynamicResource PbTextMutedBrush}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Numbers}" Classes="pbTextBody" TextWrapping="Wrap" />
                                             </Grid>

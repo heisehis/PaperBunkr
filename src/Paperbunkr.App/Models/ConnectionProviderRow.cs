@@ -123,6 +123,8 @@ public partial class ConnectionProviderRow : ObservableObject
 
     public bool IsMetron => Id == "Metron";
 
+    public bool IsVerseDB => Id == "VerseDB";
+
     public bool IsBrandTile => Kind != ConnectionDialogKind.TrackerBehavior;
 
     public ConnectionStatus Status => Kind == ConnectionDialogKind.TrackerBehavior
@@ -229,6 +231,11 @@ public partial class ConnectionProviderRow : ObservableObject
         {
             Id = "Metron", DisplayName = "Metron", Group = ConnectionGroup.Metadata, Kind = ConnectionDialogKind.Credential,
             PrimaryActionLabel = "Save", HelpText = "Paste the API token from your account settings on metron.cloud.",
+        },
+        new()
+        {
+            Id = "VerseDB", DisplayName = "VerseDB", Group = ConnectionGroup.Metadata, Kind = ConnectionDialogKind.Token,
+            PrimaryActionLabel = "Save", HelpText = "Create a personal API token at versedb.com with read:public and lookup:barcode abilities. Your token is stored encrypted.",
         },
     };
 

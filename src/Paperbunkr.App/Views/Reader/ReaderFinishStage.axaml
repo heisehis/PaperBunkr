@@ -53,7 +53,7 @@
                                IsVisible="{Binding EndCardCountdownText, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                 </StackPanel>
 
-                <StackPanel Spacing="4" Margin="0,8,0,0">
+                <StackPanel Spacing="4" Margin="0,8,0,0" IsVisible="{Binding HasLibrary}">
                     <TextBlock Classes="readerHeader" Text="RATE THIS ONE" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <StackPanel Orientation="Horizontal">
@@ -68,7 +68,7 @@
                 </StackPanel>
 
                 <WrapPanel Margin="0,8,0,0">
-                    <Button Classes="secondary" Margin="0,0,8,8" Content="Mark read" Command="{Binding EndCardMarkReadCommand}" IsEnabled="{Binding !EndCardMarkedRead}" />
+                    <Button Classes="secondary" Margin="0,0,8,8" Content="Mark read" Command="{Binding EndCardMarkReadCommand}" IsVisible="{Binding HasLibrary}" IsEnabled="{Binding !EndCardMarkedRead}" />
                     <Button Classes="secondary" Margin="0,0,8,8" Content="Keep reading" Command="{Binding DismissEndCardCommand}" />
                     <Button Classes="secondary" Margin="0,0,8,8" Content="Back to library" Command="{Binding GoBackCommand}" />
                 </WrapPanel>

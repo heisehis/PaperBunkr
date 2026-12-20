@@ -51,6 +51,29 @@ public class SuggestionsChecksViewModelTests : ContinuityScreenTestBase
         return (provider.Id, mine.Id);
     }
 
+    private static ContinuityUniverseLinkSuggestion SeedProviderUniverseLinkSuggestion(int seriesId)
+    {
+        using var context = PaperbunkrDb.CreateContext();
+        var issues = context.Issues.Where(issue => issue.SeriesId == seriesId).OrderBy(issue => issue.Id).ToList();
+        foreach (var issue in issues)
+        {
+            context.IssueUniverseEvidence.AddRange(
+                new IssueUniverseEvidence { IssueId = issue.Id, Provider = ComicProvider.Metron, ExternalUniverseId = "21", Name = "Earth-616" },
+                new IssueUniverseEvidence { IssueId = issue.Id, Provider = ComicProvider.VerseDB, ExternalUniverseId = "33", Name = "Marvel Universe" });
+        }
+
+        var firstIssue = issues[0];
+        context.ComicMetadataExternalIds.AddRange(
+            new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Issue, EntityId = firstIssue.Id, Provider = ComicProvider.Metron, ExternalId = "101" },
+            new ComicMetadataExternalId { EntityKind = ComicMetadataEntityKind.Issue, EntityId = firstIssue.Id, Provider = ComicProvider.VerseDB, ExternalId = "201" });
+        context.IssueProviderStoryArcEvidence.Add(new IssueProviderStoryArcEvidence
+        {
+            IssueId = firstIssue.Id, Provider = ComicProvider.VerseDB, ExternalStoryArcId = "301", Name = "Secret Wars",
+        });
+        context.SaveChanges();
+        return Assert.Single(ContinuityUniverseLinkSuggestionResolver.GetSuggestions(context));
+    }
+
     [Fact]
     public void StoryEventCandidates_ComeFromLocalGrouping_AndCountOnTheSidebarBadge()
     {
@@ -229,6 +252,55 @@ public class SuggestionsChecksViewModelTests : ContinuityScreenTestBase
         var continuity = Assert.Single(check.Continuities);
         Assert.Equal("21", continuity.MetronId);
         Assert.Contains(check.ContinuityMemberships, membership => membership.ContinuityId == continuity.Id && membership.SeriesId == seriesId);
+    }
+
+    [Fact]
+    public void ProviderUniverseSuggestion_ShowsSourceEvidenceAndOnlyLinksAfterAcceptance()
+    {
+        int seriesId = SeedSeries("Local Avengers", ("1", 2020), ("2", 2020));
+        var suggestion = SeedProviderUniverseLinkSuggestion(seriesId);
+        var screen = CreateScreen();
+
+        screen.Suggestions.StageProviderUniverseLinkSuggestions(new[] { suggestion });
+
+        var row = Assert.Single(screen.Suggestions.ProviderUniverseLinkSuggestions);
+        Assert.Contains("Metron issue #101", row.SupportingIssues);
+        Assert.Contains("VerseDB issue #201", row.SupportingIssues);
+        Assert.Contains("Secret Wars (#301)", row.SupportingIssues);
+        using (var beforeAccept = PaperbunkrDb.CreateContext())
+        {
+            Assert.Empty(beforeAccept.Continuities);
+            Assert.Empty(beforeAccept.ContinuityMemberships);
+        }
+
+        row.AcceptCommand.Execute(null);
+        Drain();
+
+        using var context = PaperbunkrDb.CreateContext();
+        var continuity = Assert.Single(context.Continuities);
+        Assert.Equal("21", ContinuityProviderIdentity.GetExternalId(context, continuity.Id, ComicProvider.Metron));
+        Assert.Equal("33", ContinuityProviderIdentity.GetExternalId(context, continuity.Id, ComicProvider.VerseDB));
+        Assert.Contains(context.ContinuityMemberships, membership => membership.ContinuityId == continuity.Id && membership.SeriesId == seriesId);
+    }
+
+    [Fact]
+    public void DismissingProviderUniverseSuggestion_RemembersPairWithoutCreatingMembership()
+    {
+        int seriesId = SeedSeries("Local Avengers", ("1", 2020), ("2", 2020));
+        var suggestion = SeedProviderUniverseLinkSuggestion(seriesId);
+        var screen = CreateScreen();
+        screen.Suggestions.StageProviderUniverseLinkSuggestions(new[] { suggestion });
+
+        screen.Suggestions.ProviderUniverseLinkSuggestions.Single().DismissCommand.Execute(null);
+        Drain();
+
+        Assert.Empty(screen.Suggestions.ProviderUniverseLinkSuggestions);
+        using var context = PaperbunkrDb.CreateContext();
+        Assert.Empty(context.Continuities);
+        Assert.Empty(context.ContinuityMemberships);
+        var dismissal = Assert.Single(context.ContinuityUniverseLinkDismissals);
+        Assert.Equal("21", dismissal.MetronUniverseId);
+        Assert.Equal("33", dismissal.VerseDbUniverseId);
     }
 
     [Fact]

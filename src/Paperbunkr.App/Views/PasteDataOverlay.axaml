@@ -5,16 +5,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="520"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:views="using:Paperbunkr.App.Views"
              x:Class="Paperbunkr.App.Views.PasteDataOverlay"
              x:DataType="vm:PasteDataScreenViewModel">
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.groupLabel">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
-            <Setter Property="Margin" Value="0,12,0,4" />
-        </Style>
         <Style Selector="CheckBox.field">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
@@ -26,12 +21,12 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="{Binding Title}" Subtitle="{Binding Subtitle}" Size="Medium">
+    <controls:DialogCard Classes="longbox" Title="{Binding Title, Converter={x:Static views:UpperConverter.Instance}}" Subtitle="{Binding Subtitle}" Size="Medium">
         <ItemsControl ItemsSource="{Binding Groups}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PasteDataFieldGroup">
                     <StackPanel>
-                        <TextBlock Classes="groupLabel" Text="{Binding Name}" />
+                        <TextBlock Classes="fieldLabel" Margin="0,12,0,4" Text="{Binding Name, Converter={x:Static views:UpperConverter.Instance}}" />
                         <ItemsControl ItemsSource="{Binding Fields}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -54,21 +49,19 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <controls:DialogCard.FooterStart>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="ghost" Content="Mark defined" Command="{Binding MarkDefinedCommand}"
+                        AutomationProperties.AutomationId="PasteDataMarkDefined" />
+                <Button Classes="ghost" Content="All" Command="{Binding SelectAllCommand}" />
+                <Button Classes="ghost" Content="None" Command="{Binding SelectNoneCommand}" />
+            </StackPanel>
+        </controls:DialogCard.FooterStart>
         <controls:DialogCard.Footer>
             <StackPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
-                                    <Button Classes="ghost" Content="Mark defined" Command="{Binding MarkDefinedCommand}"
-                                            AutomationProperties.AutomationId="PasteDataMarkDefined" />
-                                    <Button Classes="ghost" Content="All" Command="{Binding SelectAllCommand}" />
-                                    <Button Classes="ghost" Content="None" Command="{Binding SelectNoneCommand}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                    <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
-                                    <Button Classes="primary" Content="{Binding PasteLabel}" Command="{Binding PasteCommand}"
-                                            AutomationProperties.AutomationId="PasteDataConfirm" />
-                                </StackPanel>
-                            </DockPanel>
+                <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="primary" Content="{Binding PasteLabel}" Command="{Binding PasteCommand}"
+                        AutomationProperties.AutomationId="PasteDataConfirm" />
             </StackPanel>
         </controls:DialogCard.Footer>
     </controls:DialogCard>

@@ -53,7 +53,7 @@ public class EmptyStateTests
                     Directory.CreateDirectory(folder);
                     using var bitmap = new RenderTargetBitmap(new PixelSize(1120, 700));
                     bitmap.Render(window);
-                    bitmap.Save(Path.Combine(folder, "empty-states.png"));
+                    bitmap.Save(Path.Combine(folder, "empty-states.png"), PngBitmapEncoderOptions.Default);
                 }
 
                 window.Close();

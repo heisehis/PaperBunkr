@@ -12,6 +12,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentIcons.Common;
+using Paperbunkr.App.Controls;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.ViewModels;
@@ -91,6 +92,8 @@ public partial class ReadingGalleryView : UserControl
                 Root.Classes.Set("narrow", Root.Bounds.Width < 1180);
             }
         };
+        TileGrid.LayoutUpdated += (_, _) => AttachHeadings();
+        StageDots.AttachedToVisualTree += (_, _) => StageDrift.Start(StageDots);
         _focus = new FocusReclaimer(this, () => Vm is { } vm && vm.Tiles.Count > 0,
             () => ReadingListKeyboard.FocusIndex(TileGrid, _lastTileIndex ?? 0, 1));
         TileGrid.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -164,6 +167,27 @@ public partial class ReadingGalleryView : UserControl
     private void OnTilesChanged(object? sender, NotifyCollectionChangedEventArgs e) => _focus.Reclaim();
 
     private ReadingGalleryViewModel? Vm => DataContext as ReadingGalleryViewModel;
+
+    private ReadingTileWrapPanel? _headingPanel;
+
+    private void AttachHeadings()
+    {
+        if (TileGrid.ItemsPanelRoot is not ReadingTileWrapPanel panel || ReferenceEquals(panel, _headingPanel))
+        {
+            return;
+        }
+
+        _headingPanel = panel;
+        panel.HeadingsChanged += (_, _) => PlaceHeadings(panel);
+        PlaceHeadings(panel);
+    }
+
+    private void PlaceHeadings(ReadingTileWrapPanel panel)
+    {
+        FolderHeading.IsVisible = panel.FolderHeadingY >= 0;
+        FolderHeading.Margin = new Thickness(0, Math.Max(0, panel.FolderHeadingY), 0, 0);
+        ListHeading.Margin = new Thickness(0, Math.Max(0, panel.ListHeadingY), 0, 0);
+    }
 
     private void OnMenuButtonClick(object? sender, RoutedEventArgs e)
     {

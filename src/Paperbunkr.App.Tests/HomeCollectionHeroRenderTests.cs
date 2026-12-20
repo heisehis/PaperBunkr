@@ -80,7 +80,7 @@ public class HomeCollectionHeroRenderTests : IDisposable
                 RunLayout(window);
                 var rtb = new RenderTargetBitmap(new PixelSize(1366, 900));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, "home-collection-hero.png"));
+                rtb.Save(Path.Combine(outDir, "home-collection-hero.png"), PngBitmapEncoderOptions.Default);
             }
 
             window.Close();

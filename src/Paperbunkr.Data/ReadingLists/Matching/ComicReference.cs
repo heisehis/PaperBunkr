@@ -12,7 +12,9 @@ public sealed record ComicReference(
     string? ComicVineIssueId = null,
     string? ComicVineSeriesId = null,
     string? MetronIssueId = null,
-    string? MetronSeriesId = null)
+    string? MetronSeriesId = null,
+    string? VerseDbIssueId = null,
+    string? VerseDbSeriesId = null)
 {
     public string SeriesKey => SeriesKeys.Of(Series);
 

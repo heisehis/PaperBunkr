@@ -18,6 +18,8 @@ public partial class BulkFieldViewModel : ObservableObject
     }
 
     public string Label => Descriptor.Label;
+
+    public string Caption => Label.ToUpperInvariant();
     public bool IsTextKind => Descriptor.Kind == FieldKind.Text;
 
     public Symbol IconGlyph => Label switch

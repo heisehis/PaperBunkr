@@ -173,6 +173,11 @@
         </Border>
 
         <Panel Grid.Row="1">
+            <Button Classes="iconButton sm" ZIndex="5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
+                    Command="{Binding ToggleLibraryPreviewPanelCommand}" ToolTip.Tip="Close the details panel"
+                    AutomationProperties.Name="Close the details panel" AutomationProperties.AutomationId="LibraryClosePreviewButton">
+                <fi:SymbolIcon Symbol="Dismiss" />
+            </Button>
 
             <StackPanel IsVisible="{Binding ShowIdlePreview}" VerticalAlignment="Center" Spacing="8" Margin="16,0">
                 <fi:SymbolIcon Symbol="Library" FontSize="28" Foreground="{DynamicResource PbTextFaintBrush}" HorizontalAlignment="Center" />
@@ -209,7 +214,7 @@
                                     <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,2" VerticalAlignment="Bottom" Spacing="3">
-                                    <TextBlock Text="{Binding Name}" Classes="heroTitle" />
+                                    <TextBlock Text="{Binding Name, Converter={x:Static views:TextConverters.Upper}}" Classes="heroTitle" />
                                     <TextBlock Classes="previewMeta">
                                         <Run Text="{Binding IssueCountLabel}" /><Run Text=" · " /><Run Text="{Binding UnreadCount}" /><Run Text=" unread" />
                                     </TextBlock>
@@ -360,7 +365,7 @@
                                     <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,2" VerticalAlignment="Bottom" Spacing="3">
-                                    <TextBlock Text="{Binding SeriesName}" Classes="heroTitle" />
+                                    <TextBlock Text="{Binding SeriesName, Converter={x:Static views:TextConverters.Upper}}" Classes="heroTitle" />
                                     <TextBlock Text="{Binding PreviewSubtitle}" Classes="previewMeta" />
                                     <TextBlock Text="{Binding PreviewDateAndPages}" Classes="previewMeta" FontSize="11" />
                                 </StackPanel>

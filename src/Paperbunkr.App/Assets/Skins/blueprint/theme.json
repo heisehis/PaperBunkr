@@ -3,6 +3,10 @@
   "id": "paperbunkr.blueprint",
   "name": "Blueprint",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.wanted": "symbol:FolderSearch"
+    },
     "metrics": {
       "radius": 0,
       "radiusSm": 0,
@@ -45,6 +49,9 @@
       },
       "ring": {
         "style": "dashed"
+      },
+      "splash": {
+        "effect": "blueprint-draft"
       }
     }
   },

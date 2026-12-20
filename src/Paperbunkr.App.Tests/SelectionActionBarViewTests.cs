@@ -144,7 +144,7 @@ public class SelectionActionBarViewTests : IDisposable
             var (vm, window) = ShowWithSelection();
 
             var buttons = BarButtons(window);
-            int expected = vm.BarLeadingItems.Concat(vm.BarTrailingItems).Count(i => !i.IsSeparator);
+            int expected = vm.BarPillItems.Count;
             Assert.Equal(expected, buttons.Count);
             Assert.All(buttons, b =>
             {
@@ -231,8 +231,8 @@ public class SelectionActionBarViewTests : IDisposable
         WithThemeAndTokens(() =>
         {
             var (vm, window) = ShowWithSelection();
-            var search = window.GetVisualDescendants().OfType<TextBox>().First(t => t.IsVisible);
-            search.Focus();
+            window.GetVisualDescendants().OfType<LibraryToolbar>().Single().FocusSearchBox();
+            RunLayout(window);
 
             window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
             RunLayout(window);

@@ -29,6 +29,9 @@
     "personality": {
       "ambient": {
         "kind": "grain"
+      },
+      "splash": {
+        "effect": "canopy-leaves"
       }
     }
   },

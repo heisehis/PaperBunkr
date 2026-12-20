@@ -17,7 +17,13 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="Grid.narrow TextBox#FindBox">
-            <Setter Property="Width" Value="120" />
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button#FindIconButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid.narrow Button#FindIconButton">
+            <Setter Property="IsVisible" Value="True" />
         </Style>
     </UserControl.Styles>
 
@@ -59,6 +65,11 @@
                          Text="{Binding FindText, Mode=TwoWay}" PlaceholderText="Find" ToolTip.Tip="Find in this tab (/)"
                          AutomationProperties.Name="Find" AutomationProperties.AutomationId="WantedFindBox" />
 
+                <Button Grid.Column="3" x:Name="FindIconButton" Classes="iconButton" Tag="FindPopup" Click="OnMenuButtonClick" VerticalAlignment="Center" Margin="0,0,0,12"
+                        ToolTip.Tip="Find in this tab (/)" AutomationProperties.Name="Find" AutomationProperties.AutomationId="WantedFindIconButton">
+                    <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" />
+                </Button>
+
                 <Button Grid.Column="4" x:Name="StatusButton" Classes="secondary" Tag="StatusPopup" Click="OnMenuButtonClick" VerticalAlignment="Center" Margin="0,0,0,10"
                         AutomationProperties.Name="Sources and status" AutomationProperties.AutomationId="WantedStatusChip">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -89,6 +100,14 @@
             <tabs:QueueView IsVisible="{Binding IsQueueTab}" controls:Replace.On="{Binding IsQueueTab}" />
         </Panel>
 
+        <Popup x:Name="FindPopup" Grid.Row="1" PlacementTarget="{Binding #FindIconButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+            <Border Classes="dropdown" Width="300" Padding="8">
+                <TextBox x:Name="FindPopupBox" Classes="searchBox" Text="{Binding FindText, Mode=TwoWay}" PlaceholderText="Find in this tab"
+                         AutomationProperties.Name="Find" AutomationProperties.AutomationId="WantedFindPopupBox" />
+            </Border>
+        </Popup>
+
         <Popup x:Name="StatusPopup" Grid.Row="1" PlacementTarget="{Binding #StatusButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                IsOpen="{Binding IsStatusOpen, Mode=TwoWay}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
             <Border Classes="dropdown" Width="360">
@@ -118,7 +137,7 @@
                             <Button Grid.Column="2" Classes="secondary sm" Content="Settings" Command="{Binding OpenAcquisitionSettingsCommand}" Click="OnMenuRowClick" />
                         </Grid>
                         <Border Classes="menuDivider" IsVisible="{Binding ShowDownloadHint}" />
-                        <Button Classes="ghost sm" HorizontalAlignment="Right" Margin="0,0,6,2" Content="Stop reminding me" IsVisible="{Binding ShowDownloadHint}"
+                        <Button Classes="ghost sm" HorizontalAlignment="Right" Margin="0,4,6,6" Content="Stop reminding me" IsVisible="{Binding ShowDownloadHint}"
                                 Command="{Binding DismissDownloadHintCommand}" Click="OnMenuRowClick" />
                     </StackPanel>
                 </ScrollViewer>

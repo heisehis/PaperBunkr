@@ -33,6 +33,13 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     private int _wantedCount;
 
     [ObservableProperty] private bool _isMetron;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProviderBadge), nameof(ShowMetronPullChip))]
+    private string? _providerBadge;
+
+    public bool HasProviderBadge => !string.IsNullOrEmpty(ProviderBadge);
+
+    public bool ShowMetronPullChip => IsOnMetronPullList && ProviderBadge?.Contains("Metron", StringComparison.Ordinal) != true;
     [ObservableProperty] private RemoteCoverSource _cover = new(null);
 
     private string? _coverUrl;
@@ -50,7 +57,7 @@ public sealed partial class WatchedSeriesRowViewModel : ObservableObject
     private string? _stopAfterIssue;
 
     [ObservableProperty] private bool _pauseWhenEnded = true;
-    [ObservableProperty] private bool _isOnMetronPullList;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMetronPullChip))] private bool _isOnMetronPullList;
     [ObservableProperty] private string _detailText = string.Empty;
 
     public string? PausedTag => !IsPaused ? null : PausedReason switch
@@ -195,6 +202,7 @@ public sealed partial class WantedScreenViewModel
         var issueCovers = context.WantedIssues.Where(w => w.CoverImageUrl != null).OrderBy(w => w.Id).AsEnumerable()
             .GroupBy(w => w.WatchedSeriesId).ToDictionary(g => g.Key, g => g.First().CoverImageUrl);
         var cachedCovers = PullListService.CachedCovers(context, all.Where(w => w.Provider == ComicProvider.Metron).Select(w => w.ExternalVolumeId));
+        var providerBadges = WatchedSeriesSources.Badges(context, all);
 
         foreach (var watched in all)
         {
@@ -210,6 +218,7 @@ public sealed partial class WantedScreenViewModel
             row.Update(watched.Name, subtitle, watched.SeriesId, watched.Provider == ComicProvider.Metron,
                 watched.CoverImageUrl ?? issueCovers.GetValueOrDefault(watched.Id) ?? cachedCovers.GetValueOrDefault(watched.ExternalVolumeId),
                 missing, wanted, watched.WatchFutureReleases);
+            row.ProviderBadge = providerBadges.GetValueOrDefault(watched.Id);
             row.ApplyRules(watched.IsPaused, watched.PausedReason, watched.StopAfterIssue, watched.PauseWhenEnded,
                 _metronPullWatched.Contains(watched.Id),
                 DetailFor(context, watched, subtitle, missing, wanted, listProvider, upcomingReleases, today));
@@ -239,8 +248,9 @@ public sealed partial class WantedScreenViewModel
         if (watched.WatchFutureReleases)
         {
             var culture = CultureInfo.CurrentCulture;
-            var next = PullListService.ListSeriesIdFor(context, watched, listProvider) is int listId
-                ? upcomingReleases.FirstOrDefault(r => r.SeriesId == listId)
+            var releaseProvider = watched.Provider == ComicProvider.VerseDB ? ComicProvider.VerseDB : listProvider;
+            var next = PullListService.ListSeriesIdFor(context, watched, releaseProvider) is int listId
+                ? upcomingReleases.FirstOrDefault(r => r.Provider == releaseProvider && r.SeriesId == listId)
                 : null;
             if (next is not null)
             {

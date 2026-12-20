@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Paperbunkr.App.Services.Splash;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.App.ViewModels;
@@ -92,7 +93,7 @@ public class CosmeticsPitchSliceTests
     [Fact]
     public void Splash_StopsAmbientDots_WhenItFadesOut()
     {
-        var window = new SplashWindow(reducedMotion: false, ambientMotionEnabled: true) { DataContext = new SplashViewModel() };
+        var window = new SplashWindow(reducedMotion: false, ambientMotionEnabled: true, SplashPalette.Default) { DataContext = new SplashViewModel() };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var dots = window.FindControl<AmbientDotsOverlay>("AmbientDots")!;
@@ -105,7 +106,7 @@ public class CosmeticsPitchSliceTests
 
     private static bool AmbientRunningWhileOpen(bool reducedMotion, bool ambient)
     {
-        var window = new SplashWindow(reducedMotion, ambient) { DataContext = new SplashViewModel() };
+        var window = new SplashWindow(reducedMotion, ambient, SplashPalette.Default) { DataContext = new SplashViewModel() };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         bool running = window.FindControl<AmbientDotsOverlay>("AmbientDots")!.IsRunning;

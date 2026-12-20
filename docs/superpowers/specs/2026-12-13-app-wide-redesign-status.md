@@ -182,3 +182,31 @@ Also built after the third batch: tour callout clamps inside the window at 1024x
 - **Metron series rows** show the library's cover for series already in the library; Metron's series list carries no image.
 - **Installer.** Wizard image regenerated (gold stripes, "Your comics. Your machine."), wizard background colours changed from #0A0B0D to the app's #0F0D0B. The installer was not rebuilt.
 - **Test isolation fix.** A theme render test had overwritten the real `splash-theme.json`; it now writes to its own temp copy, and the polluted file was deleted.
+
+## 2026-12-19: audit after Codex, and the nav rail
+
+Codex (15 to 16 December, uncommitted) added: a `personality.splash.effect` setting with 22 per-theme splash effects, per-theme navigation glyph overrides in 17 skins, and a framed tile around every rail glyph.
+
+Fixed here:
+
+- **Nav rail.** The nine framed tiles are gone. One highlight plate with an accent bar slides between destinations (left rail and top strip), glyphs grow on hover and when active, groups are split by thin dividers, labels are 12 to 13 px, the pin button no longer competes with the selected destination. The plate takes each theme's dialog shape. Covered by `RailRenderTests` (the plate sits on the active button after navigation).
+- **Glyphs.** Six themes drew Insights as a plain grid; they now use chart symbols.
+- **Splash setting.** Built-in themes ignored their own `splash.effect` JSON because a table in `ThemeService.Splash.cs` overrode it. The JSON now wins; the table is the fallback.
+
+Still open, not from this pass: `SharedFamiliesAreNotRestyledLocally` fails on `SelectionActionBar.axaml` (Library session). The other Library dialogs have not been audited for the Longbox look.
+
+## 2026-12-20: splash screens redone, Library dialogs restyled
+
+- Every non-default theme splash is now its own composition (`Views/Splash/*Scenes.cs`, hosted by `SplashEffectLayer`): 21 scenes, one class each. Default keeps the glow and dots splash. Codex's particle effects are gone.
+- When a scene is active the XAML hero, footer and progress bar stay in the tree (opacity 0) and the scene draws name, progress, status and version.
+- `SplashSceneRenderTests` renders every built-in theme mid-entrance and settled. Two `CosmeticsPitchSliceTests` splash tests now pass `SplashPalette.Default` instead of reading the real `splash-theme.json`.
+- Longbox style (class, capital titles) applied to Edit collection, List options, Edit layouts, Merge series, Paste data and Name workspace (`LibraryDialogRenderTests`). Book property dialogs are the Books session's and were left alone.
+- Seen as headless renders only. Not seen: splash motion in the real app, the dialogs on screen.
+
+## 2026-12-20: welcome screen and tour redesigned
+
+- Welcome is a two-pane card: a live splash preview of the chosen look beside the three setup cards. Default previews `ShelfScene`.
+- Tour: ring and arrow on the real rail button, counter, progress bar, section icon; works with the side rail and the top rail. A Wanted step was added (9 steps).
+- Bug fixed: only Smart Lists and Reading Lists had `x:Name` on their rail buttons, so the tour skipped every other step.
+- `FirstRunRenderTests` drives both in the real `MainWindow` at 1366x768 and 1024x640. It runs the tour with no-op navigation, because opening Insights headless throws a cross-thread dispatcher error (not investigated; the tour navigates there in the app).
+- Not seen on screen. What's New was not redesigned.

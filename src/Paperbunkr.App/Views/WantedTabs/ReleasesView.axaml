@@ -48,7 +48,7 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <Border Grid.Row="0" Background="{DynamicResource PbSurface0Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,12,24,8">
+        <Border Grid.Row="0" Background="{DynamicResource PbBgBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" Padding="24,12,24,8">
             <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">

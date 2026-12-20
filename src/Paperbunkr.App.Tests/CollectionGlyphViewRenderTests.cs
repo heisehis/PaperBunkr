@@ -108,7 +108,7 @@ public sealed class CollectionGlyphViewRenderTests : IDisposable
             using var bitmap = new RenderTargetBitmap(size);
             bitmap.Render(row);
             Directory.CreateDirectory(outDir);
-            bitmap.Save(Path.Combine(outDir, "collection-glyph-kinds.png"));
+            bitmap.Save(Path.Combine(outDir, "collection-glyph-kinds.png"), PngBitmapEncoderOptions.Default);
         }
 
         window.Close();

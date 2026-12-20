@@ -97,7 +97,7 @@
 
             <ItemsControl ItemsSource="{Binding EntityBlocks}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="260" MaxColumns="3" /></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><controls:MasonryPanel MinColumnWidth="260" MaxColumns="1" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TagCategoryBlock">

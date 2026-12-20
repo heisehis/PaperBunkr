@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Paperbunkr.App.Models;
 using Paperbunkr.App.Services.Reader;
+using Paperbunkr.App.Services.Reader.Store;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
 
@@ -22,6 +23,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void ToggleInfoPanel()
     {
+        if (!HasInfo)
+        {
+            return;
+        }
+
         if (Info.Model is null)
         {
             return;
@@ -33,6 +39,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void OpenInfoDetails()
     {
+        if (!HasInfo)
+        {
+            return;
+        }
+
         if (_loadedSeriesId is int seriesId)
         {
             Info.Close();
@@ -43,6 +54,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void EditInfoProperties()
     {
+        if (!HasInfo)
+        {
+            return;
+        }
+
         if (_loadedIssueId is int issueId)
         {
             Info.Close();
@@ -50,17 +66,23 @@ public partial class ReaderScreenViewModel
         }
     }
 
-    private void RefreshInfoPanel(PaperbunkrDbContext context, Issue issue, Series series)
+    private void RefreshInfoPanel(IReaderBookSession session)
     {
-        var context0 = ReadingOrderResolver.ResolveContext(context, issue.Id, _activeReadingListId, _activeStoryEventId, _activeQueue);
-        var genres = context.IssueTags.Where(t => t.IssueId == issue.Id && t.Field == IssueTagField.Genre).Select(t => t.Value).ToList();
-        var tags = context.IssueTags.Where(t => t.IssueId == issue.Id && t.Field == IssueTagField.Tags).Select(t => t.Value).ToList();
+        if (!HasInfo)
+        {
+            return;
+        }
+
+        var issue = session.Issue;
+        var context0 = session.ResolveContext(_activeReadingListId, _activeStoryEventId, _activeQueue);
+        var genres = session.Tags(IssueTagField.Genre).ToList();
+        var tags = session.Tags(IssueTagField.Tags).ToList();
         Info.IsOpen = false;
         Info.OpenEntity = (kind, name) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             Info.Close();
             OpenEntityRequested?.Invoke(kind, name);
         });
-        Info.Set(ReaderInfoBuilder.Build(issue, series.Name, context0, genres, tags), context.GetOrCreateAppSettings().InfoPanelShowSummary);
+        Info.Set(ReaderInfoBuilder.Build(issue, session.Series.Name, context0, genres, tags), session.Settings.InfoPanelShowSummary);
     }
 }

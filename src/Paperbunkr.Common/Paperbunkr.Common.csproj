@@ -8,7 +8,7 @@
     <AssemblyName>Paperbunkr.Common</AssemblyName>
     <UseWindowsForms>false</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>CS0618;CS0612;CS0169;CS0414;CS0067;CS0108;CS0114;SYSLIB0011;SYSLIB0003</NoWarn>
+    <NoWarn>CS0618;CS0612;CS0169;CS0414;CS0067;CS0108;CS0114;SYSLIB0011;SYSLIB0003;SYSLIB0014;SYSLIB0050;CS0649</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

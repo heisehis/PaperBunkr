@@ -18,6 +18,8 @@ public sealed record CoverPickerCandidate(int IssueId, string Label)
 {
     public bool IsCurrent { get; init; }
 
+    public int Number { get; init; }
+
     public string SourceKey => IssueId.ToString();
 }
 

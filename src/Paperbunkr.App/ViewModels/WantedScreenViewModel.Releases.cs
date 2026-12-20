@@ -55,6 +55,10 @@ public sealed class ReleaseRowViewModel
     public bool IsOnMetronPullList { get; init; }
 
     public ReleaseFormat Format { get; init; }
+
+    public string? ProviderBadge { get; init; }
+    public bool HasProviderBadge => ProviderBadge is not null;
+    public bool ShowMetronPullTag => IsOnMetronPullList && ProviderBadge?.Contains("Metron", StringComparison.Ordinal) != true;
 }
 
 public sealed partial class ReleaseChipViewModel : ObservableObject
@@ -152,6 +156,9 @@ public sealed partial class WantedScreenViewModel
         }
     }
 
+    private bool OnMetronPullList(PullListRelease release) =>
+        release.Provider == ComicProvider.Metron && _metronPullSeries.Contains(release.SeriesId);
+
     private bool MatchesReleaseChip(bool isNewNumberOne, ReleaseFormat format) => ReleaseChip switch
     {
         ReleaseChipAll => true,
@@ -237,8 +244,10 @@ public sealed partial class WantedScreenViewModel
     private void LoadReleases(PaperbunkrDbContext context, DateTime today)
     {
         var releases = context.PullListReleases.AsNoTracking().OrderBy(r => r.StoreDate).ThenBy(r => r.SeriesName).ThenBy(r => r.IssueNumber).ToList();
-        var listProvider = releases.FirstOrDefault()?.Provider ?? ComicProvider.Metron;
-        var seriesInfo = context.ReleaseSeries.AsNoTracking().Where(m => m.Provider == listProvider).ToDictionary(m => m.SeriesId);
+        var listProvider = PullListService.ListProvider(context);
+        bool mixed = releases.Any(r => r.Provider == ComicProvider.VerseDB);
+        var shownProviders = releases.Select(r => r.Provider).Append(listProvider).Distinct().ToList();
+        var seriesInfo = context.ReleaseSeries.AsNoTracking().Where(m => shownProviders.Contains(m.Provider)).ToDictionary(m => (m.Provider, m.SeriesId));
         var publishers = seriesInfo.Values.Select(m => m.Publisher).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!)
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
         var names = new[] { AllPublishers }.Concat(publishers).ToList();
@@ -247,19 +256,22 @@ public sealed partial class WantedScreenViewModel
             ReleasePublisherNames = names;
         }
 
-        var followed = new Dictionary<int, WatchedSeries>();
-        var tracked = new Dictionary<int, WatchedSeries>();
+        var followed = new Dictionary<(ComicProvider, int), WatchedSeries>();
+        var tracked = new Dictionary<(ComicProvider, int), WatchedSeries>();
         foreach (var watched in context.WatchedSeries.AsNoTracking().ToList())
         {
-            if (PullListService.ListSeriesIdFor(context, watched, listProvider) is not int listId)
+            foreach (var provider in shownProviders)
             {
-                continue;
-            }
+                if (PullListService.ListSeriesIdFor(context, watched, provider) is not int listId)
+                {
+                    continue;
+                }
 
-            tracked[listId] = watched;
-            if (watched.WatchFutureReleases && !watched.IsPaused)
-            {
-                followed[listId] = watched;
+                tracked[(provider, listId)] = watched;
+                if (watched.WatchFutureReleases && !watched.IsPaused)
+                {
+                    followed[(provider, listId)] = watched;
+                }
             }
         }
 
@@ -276,9 +288,11 @@ public sealed partial class WantedScreenViewModel
 
         bool publisherFilter = !string.Equals(ReleasePublisherText, AllPublishers, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ReleasePublisherText);
         var rows = new List<(DateTime Date, ReleaseRowViewModel Row)>();
-        foreach (var release in releases)
+        foreach (var merged in ReleaseMerge.Collapse(releases))
         {
-            seriesInfo.TryGetValue(release.SeriesId, out var info);
+            var release = merged.Release;
+            var twin = merged.Twin;
+            seriesInfo.TryGetValue((release.Provider, release.SeriesId), out var info);
             bool inWeek = release.StoreDate.Date >= weekFrom && release.StoreDate.Date <= weekTo;
             if (inWeek && (!release.IsHidden || ReleasesShowHidden))
             {
@@ -304,7 +318,8 @@ public sealed partial class WantedScreenViewModel
                 continue;
             }
 
-            bool isFollowed = followed.ContainsKey(release.SeriesId);
+            bool isFollowed = followed.ContainsKey((release.Provider, release.SeriesId))
+                || (twin is not null && followed.ContainsKey((twin.Provider, twin.SeriesId)));
             if (ReleasesFollowedOnly && !isFollowed)
             {
                 continue;
@@ -322,7 +337,10 @@ public sealed partial class WantedScreenViewModel
                 continue;
             }
 
-            tracked.TryGetValue(release.SeriesId, out var watchedSeries);
+            if (!tracked.TryGetValue((release.Provider, release.SeriesId), out var watchedSeries) && twin is not null)
+            {
+                tracked.TryGetValue((twin.Provider, twin.SeriesId), out watchedSeries);
+            }
             bool isOwned = library.OwnsRelease(release, info?.YearBegan, watchedSeries?.SeriesId);
             bool isTaken = isOwned
                 || (watchedSeries is not null && wantedNumbers.Any(w => w.WatchedSeriesId == watchedSeries.Id && IssueNumbers.Equal(w.IssueNumber, release.IssueNumber)));
@@ -340,7 +358,8 @@ public sealed partial class WantedScreenViewModel
                 IsHidden = release.IsHidden,
                 FocDate = release.FocDate,
                 IsNewNumberOne = isNewNumberOne,
-                IsOnMetronPullList = _metronPullSeries.Contains(release.SeriesId),
+                IsOnMetronPullList = OnMetronPullList(release) || (twin is not null && OnMetronPullList(twin)),
+                ProviderBadge = ReleaseMerge.Badge(merged, mixed),
                 Format = format,
             }));
         }
@@ -357,7 +376,7 @@ public sealed partial class WantedScreenViewModel
 
         SyncPublisherChoices(publisherCounts, weekTotal);
 
-        HasReleaseFormats = listProvider == ComicProvider.Metron && seriesInfo.Values.Any(m => m.SeriesType is not null);
+        HasReleaseFormats = listProvider != ComicProvider.ComicVine && seriesInfo.Values.Any(m => m.SeriesType is not null);
 
         var settings = context.GetOrCreateAcquisitionSettings();
         if (settings.PullListRefreshedAt != _releasesRefreshedAt)
@@ -370,7 +389,7 @@ public sealed partial class WantedScreenViewModel
         var weekEnd = weekStart.AddDays(6);
         var weekRows = rows.Where(r => r.Date >= weekStart && r.Date <= weekEnd).ToList();
 
-        string signature = weekStart.Ticks + "|" + string.Join(",", weekRows.Select(r => $"{r.Row.ReleaseId}:{r.Row.IsTaken}:{r.Row.IsFollowed}:{r.Row.IsHidden}:{r.Row.IsOnMetronPullList}:{r.Row.IsOwned}"));
+        string signature = weekStart.Ticks + "|" + string.Join(",", weekRows.Select(r => $"{r.Row.ReleaseId}:{r.Row.IsTaken}:{r.Row.IsFollowed}:{r.Row.IsHidden}:{r.Row.IsOnMetronPullList}:{r.Row.IsOwned}:{r.Row.ProviderBadge}"));
         if (signature != _releaseSignature)
         {
             _releaseSignature = signature;
@@ -392,8 +411,13 @@ public sealed partial class WantedScreenViewModel
             ? (freshness.Length == 0 ? "Auto-update off" : freshness + " · auto-update off")
             : freshness;
         ReleaseFreshnessTip = autoUpdateOff ? AutoUpdateOffTip : null;
+        if (ReleaseSourceStatus.VerseDb is { } verseDbStatus)
+        {
+            ReleaseFreshnessText = ReleaseFreshnessText.Length == 0 ? verseDbStatus : $"{ReleaseFreshnessText} · {verseDbStatus}";
+            ReleaseFreshnessTip = ReleaseFreshnessTip is null ? verseDbStatus : $"{verseDbStatus}\n{ReleaseFreshnessTip}";
+        }
 
-        var hasSource = ComicProviderFactory.IsAvailable(context, ComicProvider.Metron) || ComicProviderFactory.IsAvailable(context, ComicProvider.ComicVine);
+        var hasSource = ComicProviderFactory.IsAvailable(context, ComicProvider.VerseDB) || ComicProviderFactory.IsAvailable(context, ComicProvider.Metron) || ComicProviderFactory.IsAvailable(context, ComicProvider.ComicVine);
         bool weekHasAny = releases.Any(r => r.StoreDate.Date >= weekStart && r.StoreDate.Date <= weekEnd);
         ReleasesEmptyText = ReleaseLoadFailed
             ? "Couldn't load this week. Check your connection and the login under Preferences → Connections, then try again."
@@ -640,6 +664,11 @@ public sealed partial class WantedScreenViewModel
             }
 
             release.IsHidden = hidden;
+            foreach (var twin in context.PullListReleases.Where(r => r.Provider != release.Provider).AsEnumerable().Where(r => ReleaseMerge.SameIssue(release, r)))
+            {
+                twin.IsHidden = hidden;
+            }
+
             context.SaveChanges();
         }
 

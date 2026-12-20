@@ -275,6 +275,8 @@ public sealed class ScrapeOrchestrator
 
             bool searchFailed = false;
             string? searchFailureReason = null;
+            bool hasAmbiguousIdentifierMatches = false;
+            var identifierSeriesCache = new Dictionary<ComicProvider, IReadOnlyList<ComicVineVolumeSearchResult>>();
 
             async Task<RankedSearch> SearchAndRank(string query, CancellationToken ct, BookFacts? overrides = null)
             {
@@ -340,6 +342,37 @@ public sealed class ScrapeOrchestrator
                     }
                 }
 
+                if (Provider == ComicProvider.VerseDB && _comicVine is IScrapeIdentifierSeriesSearch byIdentifier)
+                {
+                    if (!identifierSeriesCache.TryGetValue(Provider, out var identifierSeries))
+                    {
+                        try
+                        {
+                            string? linkedIssueId;
+                            using (PaperbunkrDbContext idContext = createDbContext())
+                            {
+                                linkedIssueId = idContext.ComicMetadataExternalIds
+                                    .Where(link => link.EntityKind == ComicMetadataEntityKind.Issue && link.EntityId == issue.Id && link.Provider == ComicProvider.VerseDB)
+                                    .Select(link => link.ExternalId)
+                                    .FirstOrDefault();
+                            }
+
+                            var identifierSearch = await byIdentifier.FindSeriesByIdentifiersAsync(linkedIssueId, issue.Upc, issue.ISBN, ct).ConfigureAwait(false);
+                            identifierSeries = identifierSearch.Series;
+                            hasAmbiguousIdentifierMatches |= identifierSearch.IsAmbiguous;
+                        }
+                        catch (ComicVineException ex) when (!IsCredentialFailure(ex))
+                        {
+                            identifierSeries = Array.Empty<ComicVineVolumeSearchResult>();
+                        }
+
+                        identifierSeriesCache[Provider] = identifierSeries;
+                    }
+
+                    var known = found.Select(result => result.Id).ToHashSet();
+                    found = found.Concat(identifierSeries.Where(result => known.Add(result.Id))).ToList();
+                }
+
                 found = ApplyAdvancedFilters(found);
                 var scored = found
                     .Select(c => new ScoredVolume(c, MatchScoreCalculator.Explain(
@@ -355,13 +388,15 @@ public sealed class ScrapeOrchestrator
 
                 if (_settings.MaxSearchResults is not int max || max <= 0 || scored.Count <= max)
                 {
-                    return new RankedSearch(scored, scoredLabel, queryYear, scoredNumber);
+                    return new RankedSearch(scored, scoredLabel, queryYear, scoredNumber,
+                        hasAmbiguousIdentifierMatches ? "VerseDB returned multiple barcode matches. Choose a series and issue below; no match will be applied automatically." : null);
                 }
 
                 string wantedTitle = ComicFormatHints.CleanQuery(query);
                 return new RankedSearch(scored.Take(max)
                     .Concat(scored.Skip(max).Where(c => Metadata.TitleNormalizer.NamesMatch(c.Volume.Name, wantedTitle)))
-                    .ToList(), scoredLabel, queryYear, scoredNumber);
+                    .ToList(), scoredLabel, queryYear, scoredNumber,
+                    hasAmbiguousIdentifierMatches ? "VerseDB returned multiple barcode matches. Choose a series and issue below; no match will be applied automatically." : null);
             }
 
             if (seriesChoice.TryGetValue((Provider, issue.SeriesId, bookFormat, fileTitleKey), out var sameSeries))
@@ -439,9 +474,11 @@ public sealed class ScrapeOrchestrator
                         bool passedCoverGate = _getCoverPath is null
                             || await PassesCoverHashGateAsync(issue.Id, effectiveNumber, ranked, cancellationToken).ConfigureAwait(false);
 
-                        ComicVineVolumeSearchResult? confirmed = passedCoverGate
-                            ? ranked[0].Volume
-                            : await TryCoverTieBreakAsync(issue.Id, effectiveNumber, ranked, cancellationToken).ConfigureAwait(false);
+                        ComicVineVolumeSearchResult? confirmed = hasAmbiguousIdentifierMatches
+                            ? null
+                            : passedCoverGate
+                                ? ranked[0].Volume
+                                : await TryCoverTieBreakAsync(issue.Id, effectiveNumber, ranked, cancellationToken).ConfigureAwait(false);
 
                         if (confirmed is not null)
                         {
@@ -521,8 +558,8 @@ public sealed class ScrapeOrchestrator
                     return false;
                 }
 
-                bool showIssueDialog = isInteractive && !_settings.AutoChooseTopMatch
-                    && _settings.ConfirmIssueMatch && interactiveIssueReview is not null;
+                bool showIssueDialog = isInteractive && interactiveIssueReview is not null
+                    && (hasAmbiguousIdentifierMatches || !_settings.AutoChooseTopMatch && _settings.ConfirmIssueMatch);
                 if (!showIssueDialog)
                 {
                     await ApplyAsync(issue, chosen, effectiveNumber, createDbContext, cancellationToken).ConfigureAwait(false);
@@ -679,14 +716,16 @@ public sealed class ScrapeOrchestrator
 
     private async Task<(ComicVineVolumeSearchResult Volume, ComicVineIssueDetails Details, string How)?> TryResolveByIdAsync(Issue issue, Func<PaperbunkrDbContext> createDbContext, CancellationToken cancellationToken)
     {
-        if (Provider != ComicProvider.Metron)
+        if (Provider is not (ComicProvider.Metron or ComicProvider.VerseDB))
         {
             return null;
         }
 
         int? metronId = null;
         int? comicVineId = null;
+        int? verseDbId = null;
         string? upc;
+        string? isbn;
         using (PaperbunkrDbContext context = createDbContext())
         {
             var links = context.ComicMetadataExternalIds
@@ -705,18 +744,29 @@ public sealed class ScrapeOrchestrator
                     {
                         comicVineId = id;
                     }
+                    else if (link.Provider == ComicProvider.VerseDB)
+                    {
+                        verseDbId = id;
+                    }
                 }
             }
 
-            upc = context.Issues.Where(i => i.Id == issue.Id).Select(i => i.Upc).FirstOrDefault()?.Trim();
+            var identifiers = context.Issues.Where(i => i.Id == issue.Id).Select(i => new { i.Upc, i.ISBN }).FirstOrDefault();
+            upc = identifiers?.Upc?.Trim();
+            isbn = identifiers?.ISBN?.Trim();
         }
 
         try
         {
-            int? issueId = metronId;
-            string how = "its Metron id";
+            int? issueId = Provider switch
+            {
+                ComicProvider.Metron => metronId,
+                ComicProvider.VerseDB => verseDbId,
+                _ => null,
+            };
+            string how = Provider == ComicProvider.Metron ? "its Metron id" : "its VerseDB id";
 
-            if (issueId is null && _comicVine is IComicIssueLookup lookup)
+            if (issueId is null && Provider == ComicProvider.Metron && _comicVine is IComicIssueLookup lookup)
             {
                 if (comicVineId is int cv)
                 {
@@ -733,6 +783,27 @@ public sealed class ScrapeOrchestrator
                     if (hits.Count == 1)
                     {
                         (issueId, how) = (hits[0].IssueId, "its barcode");
+                    }
+                }
+            }
+
+            if (issueId is null && Provider == ComicProvider.VerseDB && _comicVine is IComicIssueLookup verseDbLookup)
+            {
+                if (!string.IsNullOrWhiteSpace(upc))
+                {
+                    var hits = await verseDbLookup.FindIssuesByUpcAsync(upc, cancellationToken).ConfigureAwait(false);
+                    if (hits.Count == 1)
+                    {
+                        (issueId, how) = (hits[0].IssueId, "its barcode");
+                    }
+                }
+
+                if (issueId is null && !string.IsNullOrWhiteSpace(isbn) && _comicVine is IScrapeIsbnIssueLookup isbnLookup)
+                {
+                    var hits = await isbnLookup.FindIssuesByIsbnAsync(isbn, cancellationToken).ConfigureAwait(false);
+                    if (hits.Count == 1)
+                    {
+                        (issueId, how) = (hits[0].IssueId, "its ISBN");
                     }
                 }
             }
@@ -759,7 +830,7 @@ public sealed class ScrapeOrchestrator
         }
     }
 
-    public static bool IsCredentialFailure(ComicVineException ex) => ex.ApiStatusCode == 100 && ex.HttpStatus == 401;
+    public static bool IsCredentialFailure(ComicVineException ex) => (ex.ApiStatusCode == 100 && ex.HttpStatus == 401) || ex.HttpStatus == 403;
 
     private static bool IsFirstIssueOrUnnumbered(string? bookNumber) =>
         string.IsNullOrWhiteSpace(bookNumber)
@@ -916,7 +987,7 @@ public sealed class ScrapeOrchestrator
 
         ApplySeriesFacts(ownsSeries ? tracked.Series : null, volume.Status, volume.Description);
         if (ownsSeries && Provider == ComicProvider.Metron
-            && (tracked.Series.Status == SeriesStatus.Unknown || string.IsNullOrWhiteSpace(tracked.Series.Summary)))
+            && (tracked.Series!.Status == SeriesStatus.Unknown || string.IsNullOrWhiteSpace(tracked.Series.Summary)))
         {
             ComicVineVolumeDetails? seriesFacts = null;
             try
@@ -1005,6 +1076,21 @@ public sealed class ScrapeOrchestrator
             }
             IssueVariantCoverSync.SyncFromIssueDetails(context, tracked.Id, details.Variants);
 
+            if (Provider == ComicProvider.VerseDB && ProviderBridge is { } bridge)
+            {
+                try
+                {
+                    var bridged = await ProviderIssueBridge.LinkVerseDbIssueToMetronAsync(context, tracked.Id, bridge, cancellationToken).ConfigureAwait(false);
+                    if (bridged.Outcome == ProviderBridgeOutcome.Linked)
+                    {
+                        Interlocked.Increment(ref _bridgeLinked);
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                }
+            }
+
             if (details.GcdId is int gcdIssueId)
             {
                 tracked.GcdIssueId = gcdIssueId;
@@ -1014,8 +1100,19 @@ public sealed class ScrapeOrchestrator
 
     public Func<ComicProvider, ComicVineIssueDetails, CancellationToken, Task<ComicVineIssueDetails?>>? SecondaryDetails { get; init; }
 
+    public IProviderBridgeSource? ProviderBridge { get; init; }
+
+    private int _bridgeLinked;
+
+    public int BridgeLinked => Volatile.Read(ref _bridgeLinked);
+
     private async Task ApplySecondarySourceAsync(Issue tracked, ComicVineIssueDetails primary, CancellationToken cancellationToken)
     {
+        if (Provider == ComicProvider.VerseDB)
+        {
+            return;
+        }
+
         var other = Provider == ComicProvider.Metron ? ComicProvider.ComicVine : ComicProvider.Metron;
         var preferOther = _settings.FieldSourcePreference
             .Where(p => p.Value == other && _settings.EnabledScrapeFields.Contains(p.Key) && ScrapeSettings.SourcePreferableFields.Contains(p.Key))

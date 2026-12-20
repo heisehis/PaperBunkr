@@ -108,7 +108,7 @@ public class InsightsTodayRenderTests : IDisposable
                     RunLayout(window);
                     var rtb = new RenderTargetBitmap(new PixelSize(1296, 900));
                     rtb.Render(window);
-                    rtb.Save(Path.Combine(outDir, $"insights-today-{theme}.png"));
+                    rtb.Save(Path.Combine(outDir, $"insights-today-{theme}.png"), PngBitmapEncoderOptions.Default);
                     window.Close();
                 }
                 finally

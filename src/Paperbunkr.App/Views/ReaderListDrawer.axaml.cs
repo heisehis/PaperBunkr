@@ -25,12 +25,40 @@ public partial class ReaderListDrawer : UserControl
 
         if (change.Property == IsOpenProperty)
         {
-            _overlayController.SetOpen(change.GetNewValue<bool>());
+            if (IsInline)
+            {
+                IsVisible = change.GetNewValue<bool>();
+            }
+            else
+            {
+                _overlayController.SetOpen(change.GetNewValue<bool>());
+            }
+        }
+        else if (change.Property == IsInlineProperty && change.GetNewValue<bool>())
+        {
+            _overlayController.SetOpen(false);
+            OverlayRoot.Width = double.NaN;
+            OverlayRoot.Height = double.NaN;
+            OverlayScrim.IsVisible = false;
+            PanelCard.Width = double.NaN;
+            PanelCard.HorizontalAlignment = HorizontalAlignment.Stretch;
+            PanelCard.Margin = new Thickness(0);
+            Content = OverlayRoot;
+            IsVisible = IsOpen;
         }
         else if (change.Property == PanelBackgroundProperty || change.Property == PanelForegroundProperty)
         {
             Reader.BookThemePanelResources.Apply(PanelCard.Resources, PanelBackground, PanelForeground);
         }
+    }
+
+    public static readonly StyledProperty<bool> IsInlineProperty =
+        AvaloniaProperty.Register<ReaderListDrawer, bool>(nameof(IsInline));
+
+    public bool IsInline
+    {
+        get => GetValue(IsInlineProperty);
+        set => SetValue(IsInlineProperty, value);
     }
 
     public static readonly StyledProperty<IBrush?> PanelBackgroundProperty =

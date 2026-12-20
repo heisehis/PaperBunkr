@@ -20,7 +20,7 @@
                     <fi:SymbolIcon Symbol="Search" FontSize="{StaticResource PbIconSizeSm}" Foreground="{DynamicResource PbTextMutedBrush}" VerticalAlignment="Center" />
                     <TextBlock Text="Find missing issues" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PbTextBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Text="Match this series to its ComicVine or Metron listing to see which issues you don't have yet, and request them."
+                <TextBlock Text="Match this series to its ComicVine, Metron or VerseDB listing to see which issues you don't have yet, and request them."
                            FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" MaxWidth="720" HorizontalAlignment="Left">
                     <controls:SuggestBox Grid.Column="0" IsStrict="True" Width="120" Text="{Binding ProviderText}" Suggestions="{x:Static vm:SeriesMissingIssuesViewModel.ProviderNames}"

@@ -153,6 +153,7 @@ public class HomeLongboxTests : IDisposable
     [Theory]
     [InlineData("default")]
     [InlineData("daylight")]
+    [InlineData("tokyo_midnight")]
     public void Home_AtTheMinimumWindow_ShowsTheHeaderAndTheOpenPickWithoutScrolling(string theme)
     {
         SeedLibrary();
@@ -191,7 +192,7 @@ public class HomeLongboxTests : IDisposable
                 Directory.CreateDirectory(outDir);
                 var rtb = new RenderTargetBitmap(new PixelSize(1366, 768));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"home-longbox-{theme}.png"));
+                rtb.Save(Path.Combine(outDir, $"home-longbox-{theme}.png"), PngBitmapEncoderOptions.Default);
             }
 
             window.Close();
@@ -269,7 +270,7 @@ public class HomeLongboxTests : IDisposable
                 Directory.CreateDirectory(outDir);
                 var rtb = new RenderTargetBitmap(new PixelSize(1366, 2900));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, "home-longbox-full.png"));
+                rtb.Save(Path.Combine(outDir, "home-longbox-full.png"), PngBitmapEncoderOptions.Default);
             }
 
             window.Close();
@@ -316,7 +317,7 @@ public class HomeLongboxTests : IDisposable
                 Directory.CreateDirectory(outDir);
                 var rtb = new RenderTargetBitmap(new PixelSize(1366, 768));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, "home-longbox-customise.png"));
+                rtb.Save(Path.Combine(outDir, "home-longbox-customise.png"), PngBitmapEncoderOptions.Default);
             }
 
             vm.Home.CloseCustomizeCommand.Execute(null);

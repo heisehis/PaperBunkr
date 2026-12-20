@@ -170,7 +170,7 @@ public class SharedControlsStyleTests
 
                 var rtb = new RenderTargetBitmap(new PixelSize(620, 560));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"controls-{theme}.png"));
+                rtb.Save(Path.Combine(outDir, $"controls-{theme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

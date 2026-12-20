@@ -46,11 +46,22 @@ public sealed class FocusRingAdorner : Border
             visible = visible is { } so ? so.Intersect(viewport) : viewport;
         }
 
-        var clip = visible is { } rect ? new RectangleGeometry(rect.Translate(new Vector(-Margin.Left, -Margin.Top))) : null;
+        var clip = visible is { } rect ? new RectangleGeometry(RoomForRing(rect, adorned.Bounds.Size).Translate(new Vector(-Margin.Left, -Margin.Top))) : null;
         if (!SameClip(Clip as RectangleGeometry, clip))
         {
             Clip = clip;
         }
+    }
+
+    private Rect RoomForRing(Rect visible, Size control)
+    {
+        const double slack = 0.5;
+        double reach = -Margin.Left;
+        double left = visible.Left <= slack ? visible.Left - reach : visible.Left;
+        double top = visible.Top <= slack ? visible.Top - reach : visible.Top;
+        double right = visible.Right >= control.Width - slack ? visible.Right + reach : visible.Right;
+        double bottom = visible.Bottom >= control.Height - slack ? visible.Bottom + reach : visible.Bottom;
+        return new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
     private bool IsCovered(Visual adorned)

@@ -215,8 +215,7 @@
     <Style Selector="Border.rlRunSlice.missing">
         <Setter Property="Opacity" Value="0.8" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PbTextFaintBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.rlRunHit:pointerover Border.rlRunSlice">
         <Setter Property="Opacity" Value="1" />

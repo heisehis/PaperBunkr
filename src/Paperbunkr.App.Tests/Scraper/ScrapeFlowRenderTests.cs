@@ -184,7 +184,7 @@ public sealed class ScrapeFlowRenderTests : IDisposable
             var window = Show(view, width, height);
             var shot = new RenderTargetBitmap(new PixelSize(width, height));
             shot.Render(window);
-            shot.Save(path);
+            shot.Save(path, PngBitmapEncoderOptions.Default);
             window.Close();
         }
     }

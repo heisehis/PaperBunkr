@@ -45,7 +45,7 @@
                                     <Button Classes="segItem segToggle" Classes.on="{Binding IsTypeChronological}" Content="Continuity" Command="{Binding SetTypeCommand}" CommandParameter="Chronological" />
                                 </StackPanel>
                             </Border>
-                            <pbc:SuggestBox IsStrict="True" Text="{Binding TypeText}" Suggestions="{Binding TypeOptions}" Width="180" Watermark="Other type" ToolTip.Tip="Other list types (Official, Publication Order, Recommended…)" />
+                            <pbc:SuggestBox IsStrict="True" Text="{Binding OtherTypeText}" Suggestions="{Binding OtherTypeOptions}" Width="170" Watermark="Other type" ToolTip.Tip="Other list types (Official, Publication Order, Recommended…)" />
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -62,7 +62,12 @@
                                         CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
                                         Command="{Binding #Root.((vm:ReadingListPropertiesScreenViewModel)DataContext).SelectListCoverCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
-                                    <Image views:AsyncCoverImage.SourceId="{Binding SourceKey}" Stretch="UniformToFill" />
+                                    <Panel>
+                                        <Image views:AsyncCoverImage.SourceId="{Binding SourceKey}" Stretch="UniformToFill" />
+                                        <Border Classes="countPill" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4">
+                                            <TextBlock Classes="pbTextCaption" Text="{Binding Number}" />
+                                        </Border>
+                                    </Panel>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -78,7 +83,6 @@
 
             <StackPanel Spacing="8">
                 <TextBlock Classes="pbTextSection" Text="Tags" />
-                <TextBox Text="{Binding TagsText}" PlaceholderText="Add tags, separated by commas" />
                 <ItemsControl ItemsSource="{Binding TagRows}" IsVisible="{Binding TagRows.Count}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:TagEditRowViewModel">
@@ -101,6 +105,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBox Text="{Binding TagsText}" PlaceholderText="Add tags, separated by commas" AutomationProperties.Name="All tags, separated by commas" />
             </StackPanel>
 
             <Expander Header="Source details">

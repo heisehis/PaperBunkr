@@ -109,6 +109,8 @@ public static class ReadingListResolver
         ComicVineSeriesId = reference.ComicVineSeriesId,
         MetronIssueId = reference.MetronIssueId,
         MetronSeriesId = reference.MetronSeriesId,
+        VerseDbIssueId = reference.VerseDbIssueId,
+        VerseDbSeriesId = reference.VerseDbSeriesId,
         Method = method,
         State = state,
         LastCheckedUtc = checkedUtc,
@@ -126,7 +128,8 @@ public static class ReadingListResolver
 
     public static ComicReference ToReference(ReadingListItemSource source) => new(
         source.Series, source.Number, source.Volume, source.Year, source.Format, source.Title, source.SourceKey, source.SourceEntryId,
-        source.ComicVineIssueId, source.ComicVineSeriesId, source.MetronIssueId, source.MetronSeriesId);
+        source.ComicVineIssueId, source.ComicVineSeriesId, source.MetronIssueId, source.MetronSeriesId,
+        source.VerseDbIssueId, source.VerseDbSeriesId);
 
     internal sealed class PlaceholderPool
     {

@@ -18,9 +18,9 @@
                         <Border Grid.Column="2" Classes="segGroup" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button Classes="segItem" Classes.on="{Binding IsFilterAll}" Content="All" Command="{Binding SetPageFilterCommand}" CommandParameter="{x:Static vm:ReaderPageFilter.All}" />
-                                <Button Classes="segItem" Classes.on="{Binding IsFilterBookmarked}" Content="Bookmarked" Command="{Binding SetPageFilterCommand}" CommandParameter="{x:Static vm:ReaderPageFilter.Bookmarked}" />
-                                <Button Classes="segItem" Classes.on="{Binding IsFilterNotes}" Content="Notes and clips" Command="{Binding SetPageFilterCommand}" CommandParameter="{x:Static vm:ReaderPageFilter.NotesAndClips}" />
-                                <Button Classes="segItem" Classes.on="{Binding IsFilterAds}" Content="Ads and deleted" Command="{Binding SetPageFilterCommand}" CommandParameter="{x:Static vm:ReaderPageFilter.AdsAndDeleted}" />
+                                <Button Classes="segItem" Classes.on="{Binding IsFilterBookmarked}" Content="Bookmarked" Command="{Binding SetPageFilterCommand}" IsVisible="{Binding HasAnnotations}" CommandParameter="{x:Static vm:ReaderPageFilter.Bookmarked}" />
+                                <Button Classes="segItem" Classes.on="{Binding IsFilterNotes}" Content="Notes and clips" Command="{Binding SetPageFilterCommand}" IsVisible="{Binding HasAnnotations}" CommandParameter="{x:Static vm:ReaderPageFilter.NotesAndClips}" />
+                                <Button Classes="segItem" Classes.on="{Binding IsFilterAds}" Content="Ads and deleted" Command="{Binding SetPageFilterCommand}" IsVisible="{Binding HasPageOverrides}" CommandParameter="{x:Static vm:ReaderPageFilter.AdsAndDeleted}" />
                             </StackPanel>
                         </Border>
                         <Button x:Name="CloseButton" Grid.Column="3" Classes="iconButton" Command="{Binding CloseAllPagesCommand}" ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close all pages">

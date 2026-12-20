@@ -25,6 +25,9 @@
       },
       "ring": {
         "style": "outline"
+      },
+      "splash": {
+        "effect": "graphite-hatch"
       }
     }
   },

@@ -23,7 +23,7 @@ public sealed class OrganizeCoordinator(
     Action<int>? enqueueWriteBack = null,
     Func<OrganizePlanSummary, IReadOnlyList<OrganizerProfile>, Task<bool>>? confirmPlan = null,
     string? reportFolder = null,
-    Func<IReadOnlyList<ProfileResult>, Task>? showResult = null)
+    Func<IReadOnlyList<ProfileResult>, string?, Task>? showResult = null)
 {
     private readonly LibraryOrganizerService _service = CreateService(createContext);
 
@@ -179,6 +179,12 @@ public sealed class OrganizeCoordinator(
             }
 
             var summary = SummarizeAll(results);
+            var notice = UnwrittenNotice(results);
+            if (notice is not null)
+            {
+                summary += $" {notice}";
+            }
+
             if (results.Any(r => r.Result.Failed.Count > 0 || r.Result.Skipped.Count > 0))
             {
                 if (OrganizeReport.TrySave(OrganizeReport.FromResults(results), reportFolder) is { } reportPath)
@@ -191,7 +197,7 @@ public sealed class OrganizeCoordinator(
 
             if (isInteractive && showResult is not null && results.Any(r => r.Profile.Mode != OrganizerMode.Simulate))
             {
-                await showResult(results).ConfigureAwait(false);
+                await showResult(results, notice).ConfigureAwait(false);
             }
 
             return summary;
@@ -207,6 +213,24 @@ public sealed class OrganizeCoordinator(
             owned.Fail(message, ex: ex);
             return message;
         }
+    }
+
+    public const string WritingOffNotice = "Tags and other details were not written into the comic files, so another copy of Paperbunkr will not see them. Turn on Preferences → Advanced → Write metadata changes into comic files, then use Write Now.";
+
+    public const string WritingManualNotice = "Tags and other details are not written into the comic files automatically. Use Preferences → Advanced → Write Now before moving these files elsewhere.";
+
+    private string? UnwrittenNotice(IReadOnlyList<ProfileResult> results)
+    {
+        if (!results.Any(r => r.Profile.Mode != OrganizerMode.Simulate && r.Result.Succeeded.Count > 0))
+        {
+            return null;
+        }
+
+        using var context = createContext();
+        var settings = context.GetOrCreateAppSettings();
+        return !settings.WriteMetadataToFiles ? WritingOffNotice
+            : !settings.WriteMetadataAutomatically ? WritingManualNotice
+            : null;
     }
 
     internal static string SummarizeAll(IReadOnlyList<ProfileResult> results) =>
@@ -251,10 +275,10 @@ public sealed class OrganizeCoordinator(
         return reportPath is null ? text : $"{text} Full report: {reportPath}";
     }
 
-    public Task ShowResultAsync(IReadOnlyList<ProfileResult> results) =>
+    public Task ShowResultAsync(IReadOnlyList<ProfileResult> results, string? notice = null) =>
         modalHost.ShowAsync<bool>(resolve => new OrganizeResultDialogView
         {
-            DataContext = new OrganizeResultDialogViewModel(results, () => _service.UndoLastOrganizeAsync(createContext), () => resolve(true)),
+            DataContext = new OrganizeResultDialogViewModel(results, () => _service.UndoLastOrganizeAsync(createContext), () => resolve(true), notice),
         });
 
     private static ConflictFacts ExistingFacts(string path)

@@ -8,6 +8,19 @@
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="Paperbunkr.App.Views.ReadingGalleryView"
              x:DataType="vm:ReadingGalleryViewModel">
+    <UserControl.Resources>
+        <DrawingBrush x:Key="RlStageDots" TileMode="Tile" Stretch="None" DestinationRect="0,0,9,9" SourceRect="0,0,9,9">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H9 V9 H0 Z" />
+                    <GeometryDrawing Brush="{DynamicResource PbTextBrush}">
+                        <GeometryDrawing.Geometry><EllipseGeometry Center="3,3" RadiusX="1.2" RadiusY="1.2" /></GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsChrome.axaml" />
         <StyleInclude Source="avares://Paperbunkr.App/Styles/ReadingListsLongbox.axaml" />
@@ -117,6 +130,7 @@
                         AutomationProperties.AutomationId="ReadingStage">
                     <Panel>
                         <Border Classes="rlStageWash" />
+                        <Border x:Name="StageDots" Background="{StaticResource RlStageDots}" Opacity="0.09" Width="330" Margin="-9" HorizontalAlignment="Right" IsHitTestVisible="False" />
                         <Border Classes="rlStageGlow" />
                         <Border Classes="rlStageStripe" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24" Margin="24,20,24,22">
@@ -196,33 +210,7 @@
                 </Border>
                 </Panel>
 
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" Margin="0,20,0,10">
-                    <Border Grid.Column="0" Classes="rlSectionStripe" />
-                    <TextBlock Grid.Column="1" Classes="pbTextSection rlDisplay" Text="{Binding SectionTitle}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding SectionCount}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding TagChips.Count}">
-                        <ScrollViewer x:Name="TagScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" MaxWidth="560" Margin="-8">
-                            <ItemsControl ItemsSource="{Binding TagChips}" Margin="8">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ReadingTagChip">
-                                        <Button Classes="filterChip" Classes.on="{Binding IsActive}" Content="{Binding Label}"
-                                                Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).SelectTagCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        <Button x:Name="TagsMoreButton" Classes="ghost sm" Tag="TagsPopup" Click="OnMenuButtonClick" IsVisible="{Binding HasMoreTags}"
-                                AutomationProperties.Name="All tags" AutomationProperties.AutomationId="ReadingMoreTagsButton">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="{Binding MoreTagsLabel}" />
-                                <TextBlock Text="more" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Grid>
-
+                <Panel Margin="0,14,0,0">
                 <ItemsControl x:Name="TileGrid" ItemsSource="{Binding Tiles}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:ReadingTileWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -316,6 +304,38 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <Grid x:Name="FolderHeading" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10" VerticalAlignment="Top" Height="44" IsVisible="False">
+                    <Border Grid.Column="0" Classes="rlSectionStripe" />
+                    <TextBlock Grid.Column="1" Classes="pbTextSection rlDisplay" Text="Folders" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding FolderCountText}" VerticalAlignment="Center" />
+                </Grid>
+                <Grid x:Name="ListHeading" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Top" Height="44">
+                    <Border Grid.Column="0" Classes="rlSectionStripe" />
+                    <TextBlock Grid.Column="1" Classes="pbTextSection rlDisplay" Text="{Binding SectionTitle}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="pbTextMeta" Text="{Binding SectionCount}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding TagChips.Count}">
+                        <ScrollViewer x:Name="TagScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" MaxWidth="560" Margin="-8">
+                            <ItemsControl ItemsSource="{Binding TagChips}" Margin="8">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ReadingTagChip">
+                                        <Button Classes="filterChip" Classes.on="{Binding IsActive}" Content="{Binding Label}"
+                                                Command="{Binding $parent[views:ReadingGalleryView].((vm:ReadingGalleryViewModel)DataContext).SelectTagCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <Button x:Name="TagsMoreButton" Classes="ghost sm" Tag="TagsPopup" Click="OnMenuButtonClick" IsVisible="{Binding HasMoreTags}"
+                                AutomationProperties.Name="All tags" AutomationProperties.AutomationId="ReadingMoreTagsButton">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding MoreTagsLabel}" />
+                                <TextBlock Text="more" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                </Panel>
 
                 <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0" IsVisible="{Binding HasNoLists}">
                     <controls:EmptyIllustration Kind="Bookmark" HorizontalAlignment="Center" />
@@ -361,6 +381,9 @@
                         <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Progress'}" Command="{Binding SetSortCommand}" CommandParameter="Progress">
                             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Progress" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
                         </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Recently read'}" Command="{Binding SetSortCommand}" CommandParameter="Recently read">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Recently read" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
                         <Button Classes="menuRow" Classes.active="{Binding SortMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter='Recently updated'}" Command="{Binding SetSortCommand}" CommandParameter="Recently updated">
                             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Recently updated" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
                         </Button>
@@ -371,6 +394,9 @@
                         <TextBlock Classes="menuHeader" Text="SHOW" />
                         <Button Classes="menuRow" Classes.active="{Binding StageEnabled}" Command="{Binding ToggleStageCommand}">
                             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Resume stage" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
+                        </Button>
+                        <Button Classes="menuRow" Classes.active="{Binding FoldersFirst}" Command="{Binding ToggleFoldersFirstCommand}">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Folders first" /><fi:SymbolIcon Grid.Column="1" Classes="menuCheck auto" Symbol="Checkmark" /></Grid>
                         </Button>
                     </StackPanel>
                 </ScrollViewer>

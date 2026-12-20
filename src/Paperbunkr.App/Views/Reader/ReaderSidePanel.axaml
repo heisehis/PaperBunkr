@@ -27,8 +27,8 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="20">
                         <Button Classes="tab" Classes.active="{Binding IsViewTab}" Content="View" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.View}" />
                         <Button Classes="tab" Classes.active="{Binding IsImageTab}" Content="Image" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Image}" />
-                        <Button Classes="tab" Classes.active="{Binding IsNotesTab}" Content="Notes" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Notes}" />
-                        <Button Classes="tab" Classes.active="{Binding IsInfoTab}" Content="Info" Command="{Binding SelectPanelTabCommand}" CommandParameter="{x:Static vm:ReaderPanelTab.Info}" />
+                        <Button Classes="tab" Classes.active="{Binding IsNotesTab}" Content="Notes" Command="{Binding SelectPanelTabCommand}" IsVisible="{Binding HasAnnotations}" CommandParameter="{x:Static vm:ReaderPanelTab.Notes}" />
+                        <Button Classes="tab" Classes.active="{Binding IsInfoTab}" Content="Info" Command="{Binding SelectPanelTabCommand}" IsVisible="{Binding HasInfo}" CommandParameter="{x:Static vm:ReaderPanelTab.Info}" />
                     </StackPanel>
                     <Button x:Name="PanelCloseButton" Grid.Column="1" Classes="iconButton sm" Command="{Binding ClosePanelCommand}" ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close panel">
                         <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
@@ -41,7 +41,7 @@
                     <StackPanel Classes="readerSection">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Classes="readerHeader" Text="PROFILE" />
-                            <Button Grid.Column="1" Classes="ghost sm" Content="Manage" ToolTip.Tip="Save, update or assign a profile">
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Manage" IsVisible="{Binding HasProfiles}" ToolTip.Tip="Save, update or assign a profile">
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedRight">
                                         <StackPanel Width="264">
@@ -118,7 +118,7 @@
                     <StackPanel Classes="readerSection" IsVisible="{Binding !IsContinuousMode}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Classes="readerHeader" Text="FIT" />
-                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" ToolTip.Tip="Use this fit mode for every issue in the series that has no fit mode of its own" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyFitModeToSeriesCommand}" IsVisible="{Binding HasLibrary}" ToolTip.Tip="Use this fit mode for every issue in the series that has no fit mode of its own" />
                         </Grid>
                         <WrapPanel>
                             <Button Classes="readerTile narrow" Classes.on="{Binding FitMode, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:ImageFitMode.Original}}" Command="{Binding SetFitModeCommand}" CommandParameter="{x:Static entities:ImageFitMode.Original}" AutomationProperties.Name="Original size">
@@ -150,7 +150,7 @@
                     <StackPanel Classes="readerSection">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Classes="readerHeader" Text="ROTATION" />
-                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyAutoRotateToSeriesCommand}" ToolTip.Tip="Use the current auto-rotate setting for every issue in the series that has none of its own" />
+                            <Button Grid.Column="1" Classes="ghost sm" Content="Apply to series" Command="{Binding ApplyAutoRotateToSeriesCommand}" IsVisible="{Binding HasLibrary}" ToolTip.Tip="Use the current auto-rotate setting for every issue in the series that has none of its own" />
                         </Grid>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary sm" Command="{Binding RotateCounterClockwiseCommand}" ToolTip.Tip="{Binding RotateCounterClockwiseHint}">
@@ -277,7 +277,7 @@
 
                     <StackPanel Classes="readerSection" Orientation="Horizontal">
                         <Button Classes="secondary sm" Content="Reset to defaults" Command="{Binding ResetAdjustmentCommand}" />
-                        <Button Classes="secondary sm" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" />
+                        <Button Classes="secondary sm" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" IsVisible="{Binding HasPageReports}" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

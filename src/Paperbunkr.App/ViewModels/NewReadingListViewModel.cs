@@ -364,7 +364,7 @@ public partial class NewReadingListViewModel : ViewModelBase
                 ArcSearchResults.Add(new ArcSearchResultRow(result));
             }
 
-            StatusMessage = results.Count == 0 ? "No story arcs found." : null;
+            StatusMessage = results.Count == 0 ? $"{SelectedArcSource.DisplayName} returned nothing for \"{ArcSearchQuery.Trim()}\"." : null;
         }
         catch (ReadingListSourceException ex)
         {

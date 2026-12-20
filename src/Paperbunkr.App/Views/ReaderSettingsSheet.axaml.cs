@@ -30,13 +30,41 @@ public partial class ReaderSettingsSheet : UserControl
 
         if (change.Property == IsOpenProperty)
         {
-            _overlayController.SetOpen(change.GetNewValue<bool>());
+            if (IsInline)
+            {
+                IsVisible = change.GetNewValue<bool>();
+            }
+            else
+            {
+                _overlayController.SetOpen(change.GetNewValue<bool>());
+            }
+        }
+        else if (change.Property == IsInlineProperty && change.GetNewValue<bool>())
+        {
+            _overlayController.SetOpen(false);
+            OverlayRoot.Width = double.NaN;
+            OverlayRoot.Height = double.NaN;
+            OverlayScrim.IsVisible = false;
+            SheetCard.Width = double.NaN;
+            SheetCard.HorizontalAlignment = HorizontalAlignment.Stretch;
+            SheetCard.Margin = new Thickness(0);
+            Content = OverlayRoot;
+            IsVisible = IsOpen;
         }
         else if (change.Property == SheetBackgroundProperty || change.Property == SheetForegroundProperty)
         {
             var opaque = SheetBackground is ISolidColorBrush tint ? new SolidColorBrush(Color.FromRgb(tint.Color.R, tint.Color.G, tint.Color.B)) : null;
             Reader.BookThemePanelResources.Apply(SheetCard.Resources, opaque, SheetForeground);
         }
+    }
+
+    public static readonly StyledProperty<bool> IsInlineProperty =
+        AvaloniaProperty.Register<ReaderSettingsSheet, bool>(nameof(IsInline));
+
+    public bool IsInline
+    {
+        get => GetValue(IsInlineProperty);
+        set => SetValue(IsInlineProperty, value);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

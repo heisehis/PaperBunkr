@@ -42,7 +42,7 @@ public sealed class EventMapRoomRenderTests
                     {
                         vm.MatrixCovers = covers; RunLayout(window);
                         using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window);
-                        bitmap.Save(Path.Combine(output, $"matrix-{theme}-{(covers ? "covers" : "compact")}.png"));
+                        bitmap.Save(Path.Combine(output, $"matrix-{theme}-{(covers ? "covers" : "compact")}.png"), PngBitmapEncoderOptions.Default);
                     }
                     window.Close();
                 }
@@ -88,12 +88,12 @@ public sealed class EventMapRoomRenderTests
                     RunLayout(window);
                     using var bitmap = new RenderTargetBitmap(new PixelSize(width, 768));
                     bitmap.Render(window);
-                    bitmap.Save(Path.Combine(output, $"map-room-{theme}-{name}-{mode}.png"));
+                    bitmap.Save(Path.Combine(output, $"map-room-{theme}-{name}-{mode}.png"), PngBitmapEncoderOptions.Default);
                     if (theme == "default" && name == "compact" && mode == "maximized")
                     {
                         using var highDpi = new RenderTargetBitmap(new PixelSize(2049, 1152), new Vector(144, 144));
                         highDpi.Render(window);
-                        highDpi.Save(Path.Combine(output, "map-room-default-compact-maximized-150dpi.png"));
+                        highDpi.Save(Path.Combine(output, "map-room-default-compact-maximized-150dpi.png"), PngBitmapEncoderOptions.Default);
                     }
                     window.Close();
                 }

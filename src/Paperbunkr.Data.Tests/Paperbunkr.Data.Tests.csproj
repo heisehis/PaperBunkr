@@ -7,6 +7,7 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);xUnit1031;EF1002;EF1003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -13,7 +13,7 @@ public sealed class ReaderPageContextMenuBuilder
 
     public IReadOnlyList<ContextMenuEntry>? Build(object? target) => target switch
     {
-        ReaderThumbnailSample thumbnail => BuildForThumbnail(thumbnail),
+        ReaderThumbnailSample thumbnail => _vm.HasPageOverrides ? BuildForThumbnail(thumbnail) : null,
         _ => BuildForMainPage(),
     };
 
@@ -21,18 +21,30 @@ public sealed class ReaderPageContextMenuBuilder
     {
         var entries = new List<ContextMenuEntry>
         {
-            ContextMenuEntry.Item("Toggle bookmark", _vm.ToggleBookmarkCommand, icon: Symbol.Bookmark, quickLabel: "Bookmark"),
             ContextMenuEntry.Item("Copy Page", _vm.CopyPageCommand, icon: Symbol.Copy, inputGesture: "Ctrl+C", quickLabel: "Copy"),
-            ContextMenuEntry.Item("Set as issue cover", _vm.SetCurrentPageAsIssueCoverCommand, icon: Symbol.Image),
         };
+
+        if (_vm.HasAnnotations)
+        {
+            entries.Insert(0, ContextMenuEntry.Item("Toggle bookmark", _vm.ToggleBookmarkCommand, icon: Symbol.Bookmark, quickLabel: "Bookmark"));
+        }
+
+        if (_vm.HasPageOverrides)
+        {
+            entries.Add(ContextMenuEntry.Item("Set as issue cover", _vm.SetCurrentPageAsIssueCoverCommand, icon: Symbol.Image));
+        }
 
         if (_vm.IsSpreadShowing)
         {
             entries.Add(ContextMenuEntry.Item("Copy Spread", _vm.CopySpreadCommand, icon: Symbol.Copy));
         }
 
-        entries.Add(ContextMenuEntry.Item("Add Note…", _vm.NoteOnThisPageCommand, icon: Symbol.Note));
-        if (!_vm.IsContinuousMode && !_vm.IsSpreadShowing)
+        if (_vm.HasAnnotations)
+        {
+            entries.Add(ContextMenuEntry.Item("Add Note…", _vm.NoteOnThisPageCommand, icon: Symbol.Note));
+        }
+
+        if (_vm.HasAnnotations && !_vm.IsContinuousMode && !_vm.IsSpreadShowing)
         {
             entries.Add(ContextMenuEntry.Item("Clip a Region…", _vm.ToggleClipModeCommand, icon: Symbol.Crop, quickLabel: "Clip"));
         }

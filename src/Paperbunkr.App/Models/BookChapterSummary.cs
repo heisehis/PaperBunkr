@@ -8,6 +8,14 @@ public sealed class BookChapterSummary
 
     public string? Fragment { get; init; }
 
+    public int Number { get; init; }
+
+    public string Preview { get; init; } = string.Empty;
+
+    public string NumberLabel => $"Chapter {Number}";
+
+    public bool HasPreview => Preview.Length > 0;
+
     public bool IsActive { get; init; }
 
     public BookChapterState State { get; init; }

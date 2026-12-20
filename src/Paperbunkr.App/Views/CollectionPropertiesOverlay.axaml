@@ -82,7 +82,7 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="Edit collection" Subtitle="{Binding HeaderLabel}" Size="Medium">
+    <controls:DialogCard Classes="longbox" Title="EDIT COLLECTION" Subtitle="{Binding HeaderLabel}" Size="Medium">
         <StackPanel>
 
             <StackPanel Classes="field" HorizontalAlignment="Left">

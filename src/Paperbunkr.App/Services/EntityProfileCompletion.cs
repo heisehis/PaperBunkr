@@ -54,10 +54,17 @@ public sealed class EntityProfileCompletion
     public static bool Supports(ComicMetadataEntityKind kind) =>
         kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team or ComicMetadataEntityKind.Creator or ComicMetadataEntityKind.Location;
 
-    private sealed record Attempt(EntityImageSource Source, Func<Task<EntityProfile?>> Fetch);
+    private sealed record Attempt(EntityImageSource Source, ComicProvider? Provider, Func<Task<EntityProfile?>> Fetch);
 
     public static bool IsDue(IHasEntityProfile entity, DateTime utcNow) =>
         entity.ImageCheckedAt is not DateTime checkedAt || checkedAt < utcNow - RecheckAfter;
+
+    private static DateTime FactsCheckedAtForFreshUntil(DateTime freshUntil, DateTime now)
+    {
+        DateTime latestFresh = now + RecheckAfter;
+        DateTime effectiveUntil = freshUntil < latestFresh ? freshUntil : latestFresh;
+        return effectiveUntil - RecheckAfter;
+    }
 
     public async Task<EntityProfileOutcome> CompleteAsync(ComicMetadataEntityKind kind, int entityId, CancellationToken cancellationToken)
     {
@@ -75,17 +82,18 @@ public sealed class EntityProfileCompletion
         }
 
         var state = context.EntityPageStates.AsNoTracking().FirstOrDefault(s => s.Kind == kind && s.EntityId == entityId);
-        bool factsMissing = entity.ImageCheckedAt is not null && state?.FactsCheckedAt is null
-            && context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == entityId);
+        bool hasLinkedProvider = context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == entityId);
+        bool factsMissing = entity.ImageCheckedAt is not null && state?.FactsCheckedAt is null && hasLinkedProvider;
+        bool verseDbFactsDue = context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == entityId
+                && e.Provider == ComicProvider.VerseDB)
+            && (state?.FactsCheckedAt is not DateTime factsCheckedAt || factsCheckedAt < now - RecheckAfter);
         factsMissing |= context.EntityFacts.Any(f => f.Kind == kind && f.EntityId == entityId && f.FactKind == EntityFactKind.Debut && f.Detail == null);
-        if (!IsDue(entity, now) && !factsMissing)
+        if (!IsDue(entity, now) && !factsMissing && !verseDbFactsDue)
         {
             return EntityProfileOutcome.NotDue;
         }
 
         var edited = state?.Edited ?? EntityEditedFields.None;
-        var facts = new List<ProfileFact>();
-
         var ids = context.ComicMetadataExternalIds
             .Where(e => e.EntityKind == kind && e.EntityId == entityId)
             .Select(e => new { e.Provider, e.ExternalId })
@@ -116,7 +124,16 @@ public sealed class EntityProfileCompletion
                 }
 
                 yield return new Attempt(provider == ComicProvider.Metron ? EntityImageSource.Metron : EntityImageSource.ComicVine,
-                    () => source.GetEntityProfileAsync(kind, externalId, cancellationToken));
+                    provider, () => source.GetEntityProfileAsync(kind, externalId, cancellationToken));
+            }
+
+            string? verseDbId = ids.FirstOrDefault(i => i.Provider == ComicProvider.VerseDB)?.ExternalId;
+            if (SupportsVerseDb(kind) && !string.IsNullOrWhiteSpace(verseDbId)
+                && VerseDbClient.FromContext(context) is { } verseDbClient)
+            {
+                var source = new VerseDbEntityProfileSource(verseDbClient);
+                yield return new Attempt(EntityImageSource.VerseDB, ComicProvider.VerseDB,
+                    () => source.GetEntityProfileAsync(kind, verseDbId, cancellationToken));
             }
 
             if (kind == ComicMetadataEntityKind.Creator)
@@ -132,6 +149,9 @@ public sealed class EntityProfileCompletion
         bool asked = false;
         bool changed = false;
         bool failed = false;
+        bool transientOnly = false;
+        bool verseDbNeedsRevalidation = false;
+        DateTime? verseDbFreshUntil = null;
         bool descriptionFilled = false, aliasesFilled = false, imageFilled = false;
         foreach (var attempt in Attempts())
         {
@@ -157,7 +177,33 @@ public sealed class EntityProfileCompletion
                 continue;
             }
 
-            if (profile.Facts is { } found) facts.AddRange(found);
+            var cachePolicy = profile.EffectiveCachePolicy;
+            if (attempt.Provider == ComicProvider.VerseDB)
+            {
+                if (cachePolicy.NoStore || !cachePolicy.ShouldPersist)
+                {
+                    verseDbNeedsRevalidation = true;
+                    transientOnly = true;
+                    continue;
+                }
+
+                if (cachePolicy.NoCache || cachePolicy.FreshUntil is null)
+                {
+                    verseDbNeedsRevalidation = true;
+                }
+                else if (cachePolicy.FreshUntil is { } freshUntil)
+                {
+                    DateTime freshUntilUtc = freshUntil.UtcDateTime;
+                    verseDbFreshUntil = verseDbFreshUntil is null || freshUntilUtc < verseDbFreshUntil.Value
+                        ? freshUntilUtc
+                        : verseDbFreshUntil;
+                }
+            }
+            if (!cachePolicy.ShouldPersist) continue;
+
+            if (attempt.Provider is { } provider && profile.Facts is { } providerFacts
+                && EntityFactStore.ReplaceProviderFacts(context, kind, entityId, provider, providerFacts))
+                changed = true;
             if (profile.ComicVineId is int comicVineId && !ids.Any(i => i.Provider == ComicProvider.ComicVine))
             {
                 ComicMetadataExternalIdSync.AttachEntityId(context, kind, ComicProvider.ComicVine, entityId, comicVineId);
@@ -213,15 +259,14 @@ public sealed class EntityProfileCompletion
             changed = true;
         }
 
-        if (EntityFactStore.Save(context, kind, entityId, facts))
-        {
-            changed = true;
-        }
-
         if (answered && !failed)
         {
             entity.ImageCheckedAt = now;
-            EntityIdentity.State(context, kind, entityId).FactsCheckedAt = now;
+            var pageState = EntityIdentity.State(context, kind, entityId);
+            pageState.FactsCheckedAt = verseDbNeedsRevalidation ? null
+                : verseDbFreshUntil is { } freshUntil
+                    ? FactsCheckedAtForFreshUntil(freshUntil, now)
+                    : now;
             changed = true;
         }
 
@@ -234,7 +279,8 @@ public sealed class EntityProfileCompletion
             }
         }
 
-        return failed ? EntityProfileOutcome.Failed : answered ? EntityProfileOutcome.Checked : asked || discoveryFailed ? EntityProfileOutcome.Failed : EntityProfileOutcome.NoSource;
+        return failed ? EntityProfileOutcome.Failed : answered || transientOnly ? EntityProfileOutcome.Checked
+            : asked || discoveryFailed ? EntityProfileOutcome.Failed : EntityProfileOutcome.NoSource;
     }
 
     public static IHasEntityProfile? Find(PaperbunkrDbContext context, ComicMetadataEntityKind kind, int entityId) => kind switch
@@ -244,6 +290,146 @@ public sealed class EntityProfileCompletion
         ComicMetadataEntityKind.Creator => context.Creators.FirstOrDefault(c => c.Id == entityId),
         ComicMetadataEntityKind.Location => context.Locations.FirstOrDefault(l => l.Id == entityId),
         _ => null,
+    };
+
+    public Task<IReadOnlyList<VerseDbEntityMatch>> SearchVerseDbEntitiesAsync(ComicMetadataEntityKind kind, string query, CancellationToken cancellationToken)
+    {
+        if (!SupportsVerseDb(kind)) return Task.FromResult<IReadOnlyList<VerseDbEntityMatch>>(Array.Empty<VerseDbEntityMatch>());
+        using var context = _contextFactory();
+        var client = VerseDbClient.FromContext(context)
+            ?? throw new InvalidOperationException("Connect VerseDB in Preferences → Connections before searching entity profiles.");
+        return new VerseDbEntityProfileSource(client).SearchAsync(kind, query, cancellationToken);
+    }
+
+    public Task<VerseDbEntityProfile?> GetVerseDbEntityAsync(ComicMetadataEntityKind kind, string externalId, CancellationToken cancellationToken)
+    {
+        if (!SupportsVerseDb(kind)) return Task.FromResult<VerseDbEntityProfile?>(null);
+        using var context = _contextFactory();
+        var client = VerseDbClient.FromContext(context)
+            ?? throw new InvalidOperationException("Connect VerseDB in Preferences → Connections before loading this entity profile.");
+        return new VerseDbEntityProfileSource(client).GetAsync(kind, externalId, cancellationToken);
+    }
+
+    public static bool SupportsVerseDb(ComicMetadataEntityKind kind) =>
+        kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team or ComicMetadataEntityKind.Creator or ComicMetadataEntityKind.Publisher;
+
+    public async Task<bool> ApplyReviewedVerseDbProfileAsync(ComicMetadataEntityKind kind, int entityId, VerseDbEntityProfile profile,
+        bool applyDescription, bool applyAliases, bool applyImage, IReadOnlyList<ProfileFact> acceptedFacts, CancellationToken cancellationToken)
+    {
+        if (!SupportsVerseDb(kind) || profile.Kind != kind || string.IsNullOrWhiteSpace(profile.Id))
+            throw new InvalidOperationException("The selected VerseDB record does not match this entity type.");
+
+        using var context = _contextFactory();
+        if (!EntityExists(context, kind, entityId)) throw new InvalidOperationException("This Paperbunkr entity no longer exists.");
+        string? linkedId = context.ComicMetadataExternalIds.AsNoTracking().Where(link => link.EntityKind == kind
+                && link.EntityId == entityId && link.Provider == ComicProvider.VerseDB)
+            .Select(link => link.ExternalId).FirstOrDefault();
+        if (linkedId is not null && !string.Equals(linkedId, profile.Id, StringComparison.Ordinal))
+            throw new InvalidOperationException("This entity is already linked to a different VerseDB record.");
+        if (context.ComicMetadataExternalIds.AsNoTracking().Any(link => link.EntityKind == kind
+            && link.Provider == ComicProvider.VerseDB && link.ExternalId == profile.Id && link.EntityId != entityId))
+            throw new InvalidOperationException("That VerseDB record is already linked to another Paperbunkr entity.");
+        var imageEntity = Find(context, kind, entityId);
+        bool useImage = profile.CanPersist && applyImage && imageEntity is not null && imageEntity.CustomImagePath is null
+            && profile.Profile.ImageUrl is { Length: > 0 } candidateImage
+            && !string.Equals(imageEntity.ImageUrl, candidateImage, StringComparison.Ordinal);
+        if (useImage && !await _download(profile.Profile.ImageUrl!, cancellationToken).ConfigureAwait(false))
+            throw new InvalidOperationException("The VerseDB profile image could not be cached. No selected profile fields were saved; retry or leave the image unchecked.");
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var existing = context.ComicMetadataExternalIds.FirstOrDefault(link => link.EntityKind == kind
+            && link.EntityId == entityId && link.Provider == ComicProvider.VerseDB);
+        if (existing is not null && !string.Equals(existing.ExternalId, profile.Id, StringComparison.Ordinal))
+            throw new InvalidOperationException("This entity is already linked to a different VerseDB record.");
+        bool usedByAnotherEntity = context.ComicMetadataExternalIds.Any(link => link.EntityKind == kind
+            && link.Provider == ComicProvider.VerseDB && link.ExternalId == profile.Id && link.EntityId != entityId);
+        if (usedByAnotherEntity) throw new InvalidOperationException("That VerseDB record is already linked to another Paperbunkr entity.");
+
+        bool addedLink = existing is null;
+        if (existing is null)
+        {
+            context.ComicMetadataExternalIds.Add(new ComicMetadataExternalId
+            {
+                EntityKind = kind,
+                EntityId = entityId,
+                Provider = ComicProvider.VerseDB,
+                ExternalId = profile.Id,
+            });
+        }
+
+        var reviewedFacts = profile.CanPersist
+            ? acceptedFacts.Where(fact => !string.IsNullOrWhiteSpace(fact.Value)).ToList()
+            : new List<ProfileFact>();
+        if (profile.CanPersist && applyDescription && !string.IsNullOrWhiteSpace(profile.Profile.Description))
+        {
+            reviewedFacts.Add(new ProfileFact(EntityFactKind.Description, profile.Profile.Description.Trim()));
+        }
+        if (profile.CanPersist && applyAliases)
+        {
+            reviewedFacts.AddRange(profile.Profile.Aliases.Where(alias => !string.IsNullOrWhiteSpace(alias))
+                .Select(alias => new ProfileFact(EntityFactKind.Alias, alias.Trim())));
+        }
+
+        bool imageApplied = false;
+        bool applied = false;
+        if (reviewedFacts.Count > 0 && EntityFactStore.ApplyReviewedVerseDbFacts(context, kind, entityId, reviewedFacts))
+        {
+            applied = true;
+        }
+
+        var acceptedAliases = profile.Profile.Aliases.Where(alias => !string.IsNullOrWhiteSpace(alias))
+            .Select(alias => alias.Trim()).ToList();
+        bool appliesDescription = applyDescription && !string.IsNullOrWhiteSpace(profile.Profile.Description);
+        bool appliesAliases = applyAliases && acceptedAliases.Count > 0;
+        EntityPageState? selectedState = null;
+        if (profile.CanPersist && imageEntity is not null && (appliesDescription || appliesAliases))
+        {
+            selectedState = EntityIdentity.State(context, kind, entityId);
+            if (appliesDescription)
+            {
+                imageEntity.Description = profile.Profile.Description!.Trim();
+                selectedState!.Edited |= EntityEditedFields.Description;
+                applied = true;
+            }
+            if (appliesAliases)
+            {
+                imageEntity.Aliases = string.Join(", ", acceptedAliases);
+                selectedState.Edited |= EntityEditedFields.Aliases;
+                applied = true;
+            }
+        }
+
+        if (useImage && imageEntity is not null && profile.Profile.ImageUrl is { } imageUrl)
+        {
+            imageEntity.ImageUrl = imageUrl;
+            imageEntity.ImageSource = EntityImageSource.VerseDB;
+            imageEntity.ImageCheckedAt = _utcNow();
+            imageApplied = true;
+            applied = true;
+        }
+
+        if (profile.CanPersist)
+        {
+            var policy = profile.Profile.EffectiveCachePolicy;
+            selectedState ??= EntityIdentity.State(context, kind, entityId);
+            selectedState.FactsCheckedAt = policy.NoCache || policy.NoStore
+                || policy.FreshUntil is null
+                ? null
+                : FactsCheckedAtForFreshUntil(policy.FreshUntil.Value.UtcDateTime, _utcNow());
+        }
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        if (imageApplied) EntityChipImages.RaiseChanged();
+        return applied || addedLink;
+    }
+
+    private static bool EntityExists(PaperbunkrDbContext context, ComicMetadataEntityKind kind, int entityId) => kind switch
+    {
+        ComicMetadataEntityKind.Character => context.Characters.Any(entity => entity.Id == entityId),
+        ComicMetadataEntityKind.Team => context.Teams.Any(entity => entity.Id == entityId),
+        ComicMetadataEntityKind.Creator => context.Creators.Any(entity => entity.Id == entityId),
+        ComicMetadataEntityKind.Publisher => context.Publishers.Any(entity => entity.Id == entityId),
+        _ => false,
     };
 
     private enum IdDiscovery { NotFound, Found, Failed }
@@ -345,7 +531,7 @@ public sealed class EntityProfileCompletion
             {
                 string externalId = link.ExternalId;
                 attempts.Add(new Attempt(provider == ExternalMetadataProvider.AniList ? EntityImageSource.AniList : EntityImageSource.MangaDex,
-                    () => _mangaStaff.FindAsync(provider, externalId, name, cancellationToken)));
+                    null, () => _mangaStaff.FindAsync(provider, externalId, name, cancellationToken)));
             }
         }
 

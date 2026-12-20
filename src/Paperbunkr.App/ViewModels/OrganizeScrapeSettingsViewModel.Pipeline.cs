@@ -33,6 +33,8 @@ public sealed partial class OrganizeScrapeSettingsViewModel
 
     public bool IsProviderComicVine => DefaultProviderText == "ComicVine";
 
+    public bool IsProviderVerseDb => DefaultProviderText == "VerseDB";
+
     private void InitPipeline()
     {
         foreach (var toggle in FieldToggles)
@@ -47,6 +49,7 @@ public sealed partial class OrganizeScrapeSettingsViewModel
     {
         OnPropertyChanged(nameof(IsProviderMetron));
         OnPropertyChanged(nameof(IsProviderComicVine));
+        OnPropertyChanged(nameof(IsProviderVerseDb));
     }
 
     partial void OnStrictnessTextChanged(string value) => RefreshStrictnessSamples();

@@ -55,6 +55,10 @@ public partial class BookPropertiesScreenViewModel : ViewModelBase
     [ObservableProperty]
     private string _title = string.Empty;
 
+    public bool HasCoverPreview => CoverPreview is not null;
+
+    partial void OnCoverPreviewChanged(Bitmap? value) => OnPropertyChanged(nameof(HasCoverPreview));
+
     [ObservableProperty]
     private string _author = string.Empty;
 

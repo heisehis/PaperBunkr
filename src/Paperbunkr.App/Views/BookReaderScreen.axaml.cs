@@ -6,6 +6,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
@@ -28,6 +29,7 @@ public partial class BookReaderScreen : UserControl
     {
         InitializeComponent();
         SizeChanged += OnSizeChanged;
+        ReaderWebView.SizeChanged += OnSizeChanged;
         _bookInput = new AttachedInputRegistration(this, InputScope.BookReader, OnBookInputAction, service: _input, focusRoot: () => this);
         _input.BindingsChanged += (_, _) => PushBoundKeys();
 
@@ -72,6 +74,7 @@ public partial class BookReaderScreen : UserControl
             _viewModel.SpeakingBlockChanged += OnSpeakingBlockChanged;
             PushCurrentChapterHtml();
         }
+        UpdateReaderArea();
     }
 
     private void OnHighlightsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -223,6 +226,14 @@ public partial class BookReaderScreen : UserControl
         {
             SyncClusters();
         }
+        else if (e.PropertyName == nameof(BookReaderScreenViewModel.IsAnyDrawerOpen))
+        {
+            UpdateReaderArea();
+        }
+        else if (e.PropertyName == nameof(BookReaderScreenViewModel.IsToolsExpanded))
+        {
+            UpdateReaderArea();
+        }
 
         if (e.PropertyName == nameof(BookReaderScreenViewModel.CurrentChapterHtml))
         {
@@ -254,6 +265,16 @@ public partial class BookReaderScreen : UserControl
         {
             PushAutoScroll();
         }
+    }
+
+    private void UpdateReaderArea()
+    {
+        double panelWidth = _viewModel?.IsAnyDrawerOpen == true ? 356 : 0;
+        double topHeight = _viewModel?.IsToolsExpanded == true ? 100 : 64;
+        ReaderTopStrip.Height = topHeight;
+        ReaderWebView.Margin = new Thickness(0, topHeight, panelWidth, 72);
+        ReaderTopStrip.Margin = new Thickness(0, 0, panelWidth, 0);
+        ReaderBottomStrip.Margin = new Thickness(0, 0, panelWidth, 0);
     }
 
     private void PushRuler()
@@ -1107,6 +1128,20 @@ public partial class BookReaderScreen : UserControl
 
     private async void OnClusterPreviousRequested(object? sender, RoutedEventArgs e) => await PreviousPageAsync();
 
+    private async void OnCopySelectedText(object? sender, RoutedEventArgs e)
+    {
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null && _viewModel is { SelectedText.Length: > 0 } vm)
+        {
+            await clipboard.SetTextAsync(vm.SelectedText);
+            Dispatcher.UIThread.Post(() => vm.CancelHighlightPopupCommand.Execute(null));
+        }
+    }
+
+    private void OnChromePointerEntered(object? sender, PointerEventArgs e) => _viewModel?.SetPointerOverChrome(true);
+
+    private void OnChromePointerExited(object? sender, PointerEventArgs e) => _viewModel?.SetPointerOverChrome(false);
+
     private Reader.ClusterWindowController? _navigateWindow;
     private Reader.ClusterWindowController? _actionsWindow;
     private Reader.ClusterWindowController? _pageWindow;
@@ -1125,11 +1160,7 @@ public partial class BookReaderScreen : UserControl
             }
         }
 
-        bool show = _viewModel is { IsChromeVisible: true } && IsEffectivelyVisible && VisualRoot is not null;
-        if (!show)
-        {
-            _viewModel?.SetPointerOverChrome(false);
-        }
+        bool show = false;
         if (show != _navigateWindow.IsOpen)
         {
             Services.DiagnosticsService.LogMilestone(
@@ -1487,9 +1518,9 @@ public partial class BookReaderScreen : UserControl
 
     private void PushViewportSize()
     {
-        if (DataContext is BookReaderScreenViewModel vm && Bounds.Width > 0 && Bounds.Height > 0)
+        if (DataContext is BookReaderScreenViewModel vm && ReaderWebView.Bounds.Width > 0 && ReaderWebView.Bounds.Height > 0)
         {
-            vm.UpdateViewportSize(Bounds.Size);
+            vm.UpdateViewportSize(ReaderWebView.Bounds.Size);
         }
     }
 

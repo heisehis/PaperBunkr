@@ -105,6 +105,7 @@ public class OrganizerUiTests : IDisposable
         }
 
         Assert.Equal(new[] { id }, _writeBacks);
+        Assert.Contains(OrganizeCoordinator.WritingOffNotice, message);
         Assert.Equal(ActivityRunStatus.Succeeded, Assert.Single(_runs).Status);
     }
 

@@ -98,7 +98,7 @@ public static class MetadataLinkResolver
         AddTitleIfNew(series, metadata.TitleRomaji, SeriesTitleType.Romanized);
         AddTitleIfNew(series, metadata.TitleEnglish, SeriesTitleType.Localized);
 
-        if (Manga.MangaProviderApply.IsLocalManga(series))
+        if (Manga.MangaProviderApply.IsLocalManga(series) && provider.ProviderKey != ExternalMetadataProvider.VerseDB)
         {
             var applied = Manga.MangaProviderApply.Apply(context, series, metadata, provider.ProviderKey, options);
             context.SaveChanges();
@@ -111,10 +111,19 @@ public static class MetadataLinkResolver
         }
         else
         {
-            ProposeAndApply(context, series, MetadataProposalField.Summary, series.Summary, metadata.Description, provider.ProviderKey);
-            ProposeAndApply(context, series, MetadataProposalField.Status, series.Status.ToString(), NormalizedStatusOrNull(metadata.Status), provider.ProviderKey);
-            ProposeAndApply(context, series, MetadataProposalField.Genre, series.Genre, metadata.Genre, provider.ProviderKey);
-            ProposeAndApply(context, series, MetadataProposalField.Creator, series.Creator, metadata.Creator, provider.ProviderKey);
+            bool reviewFirst = provider.ProviderKey == ExternalMetadataProvider.VerseDB;
+            ProposeAndApply(context, series, MetadataProposalField.Summary, series.Summary, metadata.Description, provider.ProviderKey, reviewFirst);
+            ProposeAndApply(context, series, MetadataProposalField.Status, series.Status.ToString(), NormalizedStatusOrNull(metadata.Status), provider.ProviderKey, reviewFirst);
+            ProposeAndApply(context, series, MetadataProposalField.Genre, series.Genre, metadata.Genre, provider.ProviderKey, reviewFirst);
+            ProposeAndApply(context, series, MetadataProposalField.Creator, series.Creator, metadata.Creator, provider.ProviderKey, reviewFirst);
+            if (reviewFirst)
+            {
+                ProposeAndApply(context, series, MetadataProposalField.Publisher, series.Publisher, metadata.Publishers?.FirstOrDefault()?.Name, provider.ProviderKey, forceCandidate: true);
+                ProposeAndApply(context, series, MetadataProposalField.Imprint, series.Imprint, metadata.Imprint, provider.ProviderKey, forceCandidate: true);
+                ProposeAndApply(context, series, MetadataProposalField.Medium, series.Medium, metadata.Medium, provider.ProviderKey, forceCandidate: true);
+                ProposeAndApply(context, series, MetadataProposalField.Format, series.Format, metadata.Format, provider.ProviderKey, forceCandidate: true);
+                ProposeAndApply(context, series, MetadataProposalField.PublicationType, series.PublicationType, metadata.PublicationType, provider.ProviderKey, forceCandidate: true);
+            }
             ExternalTagImportResolver.ApplyToSeries(context, series, metadata);
             context.SaveChanges();
         }

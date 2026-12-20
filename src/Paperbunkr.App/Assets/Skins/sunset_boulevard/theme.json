@@ -3,6 +3,11 @@
   "id": "paperbunkr.sunset_boulevard",
   "name": "Sunset Boulevard",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.reading": "symbol:TextBulletList",
+      "navigation.preferences": "symbol:Options"
+    },
     "palette": {
       "accent": "#FF9E64",
       "success": "#9ECE6A",
@@ -58,6 +63,9 @@
       },
       "progress": {
         "form": "segmented"
+      },
+      "splash": {
+        "effect": "sunset-marquee"
       }
     }
   },

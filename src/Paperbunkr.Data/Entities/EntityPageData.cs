@@ -23,6 +23,57 @@ public enum EntityFactKind
     Born = 8,
     Debut = 9,
     Link = 10,
+    Ability = 11,
+    Weakness = 12,
+    Equipment = 13,
+    Gender = 14,
+    Birthday = 15,
+    Race = 16,
+    Birthplace = 17,
+    Occupation = 18,
+    Height = 19,
+    Weight = 20,
+    Citizenship = 21,
+    Education = 22,
+    EyeColor = 23,
+    HairColor = 24,
+    Role = 25,
+    Alias = 26,
+    LocalizedName = 27,
+    OriginalLanguage = 28,
+    AlterEgo = 29,
+    IsRealPerson = 30,
+    RightsStatus = 31,
+    Description = 32,
+    ImageUrl = 33,
+    AppearanceCount = 34,
+    SeriesCount = 35,
+    TeamCount = 36,
+    StoryArcCount = 37,
+    FormationDate = 38,
+    DisbandedDate = 39,
+    Headquarters = 40,
+    MemberCount = 41,
+    PublicListCount = 42,
+    BirthDate = 43,
+    DeathDate = 44,
+    Country = 45,
+    Award = 46,
+    FoundedYear = 47,
+    FirstPublishedYear = 48,
+    ParentCompany = 49,
+    Website = 50,
+    Status = 51,
+    Publisher = 52,
+    CreditCount = 53,
+    CharacterCount = 54,
+}
+
+public enum EntityFactSourceKind
+{
+    ExistingLegacy = 0,
+    Provider = 1,
+    User = 2,
 }
 
 public class EntityPageState
@@ -72,6 +123,18 @@ public class EntityFact
     public string Value { get; set; } = string.Empty;
 
     public string? Detail { get; set; }
+
+    public int? Count { get; set; }
+
+    public string? LanguageCode { get; set; }
+
+    public bool IsOriginalLanguage { get; set; }
+
+    public EntityFactSourceKind SourceKind { get; set; }
+
+    public ComicProvider? SourceProvider { get; set; }
+
+    public bool IsUserEdited { get; set; }
 }
 
 public class EntityCatalogIssue

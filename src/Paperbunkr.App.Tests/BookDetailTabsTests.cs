@@ -221,6 +221,29 @@ public class BookDetailTabsTests : IDisposable
     }
 
     [Fact]
+    public void ReadingChart_ShowsRecentRecordedTimeOnly()
+    {
+        int id = AddEpub("Reading chart");
+        using (var context = PaperbunkrDb.CreateContext())
+        {
+            context.ReadingEvents.Add(new ReadingEvent
+            {
+                ItemType = ReadingItemType.Novel, ItemId = id, Kind = ReadingEventKind.Opened,
+                TimestampUtc = DateTime.Now.Date.AddHours(12).ToUniversalTime(), ActiveSeconds = 1200,
+            });
+            context.SaveChanges();
+        }
+
+        var vm = Create();
+        vm.LoadBook(id);
+
+        Assert.Equal(30, vm.ReadingDays.Count);
+        Assert.Single(vm.ReadingDays, day => day.HasReading);
+        Assert.Contains("20 minutes", vm.ReadingDays[^1].Label);
+        Assert.Equal(120, vm.ReadingDays[^1].Height);
+    }
+
+    [Fact]
     public void Dashboard_ShowsOnlyWhatTheLogCanSay()
     {
         int id = AddEpub("Read a bit", b => { b.CharacterCount = 360_000; b.Status = BookReadingStatus.Reading; b.LastOpenedTime = DateTime.UtcNow; b.ChapterCount = 3; b.LastChapterIndex = 1; });

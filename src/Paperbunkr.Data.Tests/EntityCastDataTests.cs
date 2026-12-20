@@ -175,7 +175,7 @@ public sealed class EntityCastDataTests : IDisposable
             {"name":"Jun","desc":"Courier.","creators":[{"id":1,"name":"Mara"}],"teams":[{"id":2,"name":"Night Route"}],"resource_url":"https://metron.cloud/character/jun/"}
             """));
 
-        Assert.Equal(new[] { (EntityFactKind.Creator, "Mara"), (EntityFactKind.Team, "Night Route"), (EntityFactKind.Link, "https://metron.cloud/character/jun/") },
+        Assert.Equal(new[] { (EntityFactKind.Creator, "Mara"), (EntityFactKind.Team, "Night Route"), (EntityFactKind.Link, "https://metron.cloud/character/jun/"), (EntityFactKind.Description, "Courier.") },
             profile!.Facts!.Select(f => (f.Kind, f.Value)));
     }
 
@@ -183,12 +183,13 @@ public sealed class EntityCastDataTests : IDisposable
     public void ComicVineProfile_ReadsTheFactsACardNeeds()
     {
         var profile = EntityProfileParser.FromComicVine(JsonNode.Parse("""
-            {"results":{"name":"Jun","real_name":"Jun Takeda","powers":[{"name":"Route sense"}],"character_enemies":[{"name":"The Tollman"}],
+            {"results":{"name":"Jun","real_name":"Jun Takeda","powers":[{"id":41,"name":"Route sense"}],"character_enemies":[{"id":42,"name":"The Tollman"}],
              "first_appeared_in_issue":{"name":"Cold Start","issue_number":"1"}}}
             """));
 
         Assert.Equal(new[] { (EntityFactKind.RealName, "Jun Takeda"), (EntityFactKind.Power, "Route sense"), (EntityFactKind.Enemy, "The Tollman") },
             profile!.Facts!.Select(f => (f.Kind, f.Value)));
+        Assert.All(profile.Facts!.Where(fact => fact.Kind is EntityFactKind.Power or EntityFactKind.Enemy), fact => Assert.Null(fact.Detail));
     }
 
     [Fact]
@@ -233,5 +234,26 @@ public sealed class EntityCastDataTests : IDisposable
         context.SaveChanges();
 
         Assert.Equal(new[] { "Mine", "Sight" }, EntityFactStore.Load(context, ComicMetadataEntityKind.Character, jun).Select(f => f.Value));
+    }
+
+    [Fact]
+    public void ReviewedVerseDbFacts_LockTheChosenProviderSetAcrossRefreshes()
+    {
+        using var context = Context();
+        int jun = Character(context, "Jun");
+        EntityFactStore.ReplaceProviderFacts(context, ComicMetadataEntityKind.Character, jun, ComicProvider.ComicVine,
+            new[] { new ProfileFact(EntityFactKind.Power, "Weather control") });
+        EntityFactStore.ApplyReviewedVerseDbFacts(context, ComicMetadataEntityKind.Character, jun,
+            new[] { new ProfileFact(EntityFactKind.Power, "Route sense") });
+        context.SaveChanges();
+
+        Assert.False(EntityFactStore.ReplaceProviderFacts(context, ComicMetadataEntityKind.Character, jun, ComicProvider.ComicVine,
+            new[] { new ProfileFact(EntityFactKind.Power, "Updated ComicVine power") }));
+        context.SaveChanges();
+
+        var powers = EntityFactStore.Load(context, ComicMetadataEntityKind.Character, jun)
+            .Where(fact => fact.FactKind == EntityFactKind.Power).ToList();
+        Assert.Contains(powers, fact => fact.SourceProvider == ComicProvider.ComicVine && fact.Value == "Weather control");
+        Assert.Contains(powers, fact => fact.SourceProvider == ComicProvider.VerseDB && fact.Value == "Route sense" && fact.IsUserEdited);
     }
 }

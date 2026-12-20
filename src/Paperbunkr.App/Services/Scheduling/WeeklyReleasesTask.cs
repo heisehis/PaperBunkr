@@ -14,7 +14,8 @@ public static class WeeklyReleasesTask
     public const string NoSource = "Metron isn't connected, so there was nothing to fetch. Add your Metron login under Preferences → Connections.";
 
     public static async Task<string> RunAsync(Func<PaperbunkrDbContext> createContext, Func<PaperbunkrDbContext, IPullListSource?> createSource,
-        IActivityJobHandle handle, DateTime today, CancellationToken cancellationToken)
+        IActivityJobHandle handle, DateTime today, CancellationToken cancellationToken,
+        Func<PaperbunkrDbContext, IPullListSource?>? createSecondary = null)
     {
         using var context = createContext();
         var source = createSource(context);
@@ -25,9 +26,14 @@ public static class WeeklyReleasesTask
         }
 
         handle.Report($"Fetching releases from {ComicProviderFactory.DisplayName(source.Kind)}…");
-        var result = await PullListService.RunWeeklyAsync(context, source, today, cancellationToken).ConfigureAwait(false);
+        var result = await PullListService.RunWeeklyAsync(context, source, today, cancellationToken, createSecondary?.Invoke(context)).ConfigureAwait(false);
         WantedNotices.RaiseAcquired(result.Acquired);
         string releases = $"Fetched {result.Releases} release{(result.Releases == 1 ? string.Empty : "s")} from {ComicProviderFactory.DisplayName(result.Provider)}";
+        if (result.SecondaryError is { } error)
+        {
+            releases += $" (VerseDB releases couldn't be fetched: {error})";
+        }
+
         if (result.NewWants.Count == 0)
         {
             handle.Succeed(releases);

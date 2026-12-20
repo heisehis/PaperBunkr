@@ -5,6 +5,7 @@
              xmlns:vm="using:Paperbunkr.App.Scraper"
              xmlns:fi="using:FluentIcons.Avalonia"
              xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:services="using:Paperbunkr.App.Services"
              xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:collections="using:Avalonia.Collections"
              mc:Ignorable="d" d:DesignWidth="912" d:DesignHeight="600"
@@ -76,7 +77,7 @@
             </StackPanel>
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
             <controls:SuggestBox Grid.Column="0" Width="128" IsStrict="True" Text="{Binding ProviderText}"
                                  Suggestions="{x:Static vm:ComicVineMatchReviewDialogViewModel.ProviderNames}" IsEnabled="{Binding CanSwitchProvider}"
                                  AutomationProperties.Name="Search source" AutomationProperties.AutomationId="ScrapeMatchProviderSelect" />
@@ -84,6 +85,9 @@
                      AutomationProperties.AutomationId="ScrapeMatchSearchBox" />
             <Button Grid.Column="2" Classes="primary" Content="Search" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsSearching}"
                     AutomationProperties.AutomationId="ScrapeMatchSearch" />
+            <Button Grid.Column="3" Classes="linkText" Content="Data from VerseDB" IsVisible="{Binding IsVerseDbProvider}"
+                    Command="{x:Static services:ExternalLinks.OpenWebCommand}" CommandParameter="https://versedb.com/"
+                    AutomationProperties.Name="Data from VerseDB: open source information" />
         </Grid>
 
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">

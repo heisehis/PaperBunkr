@@ -17,7 +17,7 @@
                 <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
             </Border>
             <TextBlock Classes="spoilerText" Classes.blurred="{Binding IsBlurred}" Text="{Binding Parent, StringFormat='{}{0} ›'}"
-                       Foreground="{DynamicResource PbTextMutedBrush}" FontSize="11" VerticalAlignment="Center"
+                       Foreground="{DynamicResource PbTextMutedBrush}" FontSize="{DynamicResource PbFontSizeCaption}" VerticalAlignment="Center"
                        IsVisible="{Binding #Chip.ShowParent}" />
             <TextBlock Classes="spoilerText" Classes.blurred="{Binding IsBlurred}" Text="{Binding Value}" VerticalAlignment="Center"
                        MaxWidth="220" TextTrimming="CharacterEllipsis" />

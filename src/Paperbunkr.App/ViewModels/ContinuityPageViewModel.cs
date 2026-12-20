@@ -61,6 +61,14 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
     [ObservableProperty]
     private string? _metronUniverseLabel;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProviderUniverseIdentities))]
+    private string _providerUniverseIdentitySummary = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProviderUniverseIdentityWarning))]
+    private string _providerUniverseIdentityWarning = string.Empty;
+
     public ObservableCollection<MetronContinuitySeriesRowViewModel> MetronUniverseSeries { get; } = new();
 
     public int SelectedMetronSeriesCount => MetronUniverseSeries.Count(row => row.IsSelected);
@@ -71,6 +79,10 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
     public bool HasPublisher => !string.IsNullOrWhiteSpace(Publisher);
+
+    public bool HasProviderUniverseIdentities => !string.IsNullOrWhiteSpace(ProviderUniverseIdentitySummary);
+
+    public bool HasProviderUniverseIdentityWarning => !string.IsNullOrWhiteSpace(ProviderUniverseIdentityWarning);
 
     [ObservableProperty]
     private bool _isDescriptionExpanded;
@@ -100,6 +112,28 @@ public partial class ContinuityPageViewModel : ViewModelBase, Paperbunkr.App.Con
         Description = continuity.Description ?? string.Empty;
         Publisher = continuity.Publisher ?? string.Empty;
         Designation = continuity.Designation ?? string.Empty;
+        var providerIds = new[]
+        {
+            (Provider: ComicProvider.Metron, Label: "Metron"),
+            (Provider: ComicProvider.VerseDB, Label: "VerseDB"),
+        }
+        .Select(item => (item.Label, Id: ContinuityProviderIdentity.GetExternalId(context, continuityId, item.Provider)))
+        .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+        .Select(item => $"{item.Label} #{item.Id}")
+        .ToList();
+        ProviderUniverseIdentitySummary = string.Join(" · ", providerIds);
+        ProviderUniverseIdentityWarning = string.Empty;
+        if (!string.IsNullOrWhiteSpace(continuity.MetronId))
+        {
+            string rawMetronId = continuity.MetronId.Trim();
+            bool malformed = ContinuityProviderIdentity.Normalize(rawMetronId) is null;
+            bool duplicated = context.Continuities.AsNoTracking().Count(c => c.MetronId == rawMetronId) > 1;
+            if (malformed || duplicated)
+            {
+                string reason = malformed && duplicated ? "malformed and duplicated" : malformed ? "malformed" : "duplicated";
+                ProviderUniverseIdentityWarning = $"Metron ID {rawMetronId} is {reason}; the original value was preserved and needs review.";
+            }
+        }
 
         RefreshMembers(context, continuityId);
         MemberSelection.Clear();

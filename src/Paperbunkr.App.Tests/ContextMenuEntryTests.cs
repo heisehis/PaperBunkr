@@ -50,7 +50,7 @@ public class ContextMenuEntryTests
 
     private sealed class RelayStub : System.Windows.Input.ICommand
     {
-        public event System.EventHandler? CanExecuteChanged;
+        public event System.EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) { }
     }

@@ -145,7 +145,8 @@ public sealed partial class WantedScreenViewModel
         IsHidden = d.Release.IsHidden,
         FocDate = d.Release.FocDate,
         IsNewNumberOne = NewIssueRules.IsNewNumberOne(d.Release.IssueNumber, d.Series?.SeriesType),
-        IsOnMetronPullList = _metronPullSeries.Contains(d.Release.SeriesId),
+        IsOnMetronPullList = OnMetronPullList(d.Release) || (d.Twin is not null && OnMetronPullList(d.Twin)),
+        ProviderBadge = d.Badge,
     };
 
     [RelayCommand]

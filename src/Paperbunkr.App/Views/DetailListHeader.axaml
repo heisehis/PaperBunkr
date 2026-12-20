@@ -40,10 +40,10 @@
                         <Border Grid.Column="0" Classes="detailHeaderCell" Tag="{Binding Field}"
                                 PointerPressed="OnHeaderPointerPressed" PointerMoved="OnHeaderPointerMoved" PointerReleased="OnHeaderPointerReleased"
                                 ToolTip.Tip="{Binding Header, StringFormat='{}{0} - drag to move, drag the edge to resize'}">
-                            <TextBlock Width="{Binding Width}" Text="{Binding Header}" FontSize="11" FontWeight="SemiBold"
+                            <TextBlock Width="{Binding Width}" Text="{Binding Header}" FontSize="{DynamicResource PbFontSizeCaption}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource PbTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                         </Border>
-                        <Thumb Grid.Column="1" Classes="detailHeaderGrip" Tag="{Binding}" Margin="-3,0"
+                        <Thumb Grid.Column="1" Classes="detailHeaderGrip" Tag="{Binding}" Margin="-4,0"
                                DragDelta="OnGripDragDelta" DragCompleted="OnGripDragCompleted"
                                AutomationProperties.Name="{Binding Header, StringFormat='Resize {0}'}" />
                     </Grid>

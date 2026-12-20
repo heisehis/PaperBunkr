@@ -59,14 +59,15 @@
             </StackPanel>
             <Border Classes="readerGroup">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Panel Classes="bookmarkGlowHost" Classes.pulsing="{Binding BookmarkJustToggled}">
+                    <Button Classes="secondary sm" Content="{Binding LibraryActionLabel}" Command="{Binding LibraryActionCommand}" IsVisible="{Binding HasLibraryAction}" VerticalAlignment="Center" />
+                    <Panel IsVisible="{Binding HasAnnotations}" Classes="bookmarkGlowHost" Classes.pulsing="{Binding BookmarkJustToggled}">
                         <Border Classes="bookmarkGlow" CornerRadius="{DynamicResource PbRadiusSm}" />
                         <Button Classes="iconButton" Classes.active="{Binding IsCurrentPageBookmarked}" Command="{Binding ToggleBookmarkCommand}"
                                 ToolTip.Tip="Bookmark this page (B)" AutomationProperties.Name="Toggle bookmark">
                             <fi:SymbolIcon Symbol="Bookmark" />
                         </Button>
                     </Panel>
-                    <Button x:Name="InfoPanelButton" Classes="iconButton" Classes.active="{Binding IsInfoTab}" Command="{Binding ToggleInfoPanelCommand}"
+                    <Button x:Name="InfoPanelButton" Classes="iconButton" Classes.active="{Binding IsInfoTab}" Command="{Binding ToggleInfoPanelCommand}" IsVisible="{Binding HasInfo}"
                             ToolTip.Tip="Issue information (I)" AutomationProperties.Name="Issue information">
                         <fi:SymbolIcon Symbol="Info" />
                     </Button>
@@ -87,13 +88,13 @@
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight">
                                 <StackPanel Width="232">
-                                    <Button Classes="menuRow" Content="Add note…" Command="{Binding NoteOnThisPageCommand}" />
+                                    <Button Classes="menuRow" Content="Add note…" Command="{Binding NoteOnThisPageCommand}" IsVisible="{Binding HasAnnotations}" />
                                     <Button Classes="menuRow" Content="Pin this page" Command="{Binding PinCurrentPageCommand}" />
                                     <Button Classes="menuRow" Content="Copy page" Command="{Binding CopyWhatYouSeeCommand}" />
                                     <Button Classes="menuRow" Content="Pin the thumbnail rail" Command="{Binding ToggleRailCommand}" IsVisible="{Binding !IsContinuousMode}" />
-                                    <Button Classes="menuRow" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" />
+                                    <Button Classes="menuRow" Content="Report bad page…" Command="{Binding ReportBadPageCommand}" IsVisible="{Binding HasPageReports}" />
                                     <Border Height="1" Margin="0,4" Background="{DynamicResource PbBorderBrush}" />
-                                    <Button Classes="menuRow" Content="Edit properties" Command="{Binding EditInfoPropertiesCommand}" />
+                                    <Button Classes="menuRow" Content="Edit properties" Command="{Binding EditInfoPropertiesCommand}" IsVisible="{Binding HasLibrary}" />
                                     <Button Classes="menuRow" Content="Keyboard shortcuts" Command="{Binding ToggleShortcutListCommand}" />
                                 </StackPanel>
                             </Flyout>

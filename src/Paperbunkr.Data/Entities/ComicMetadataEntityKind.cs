@@ -9,4 +9,5 @@ public enum ComicMetadataEntityKind
     Publisher = 4,
     Issue = 5,
     Series = 6,
+    Continuity = 7,
 }

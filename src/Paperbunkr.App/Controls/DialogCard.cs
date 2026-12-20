@@ -110,6 +110,8 @@ public class DialogCard : ContentControl
             _shell.SetCurrentValue(OverlayShell.ShowCloseButtonProperty, false);
         }
 
+        LetRingShow();
+
         UpdateCloseCommand();
     }
 
@@ -127,6 +129,25 @@ public class DialogCard : ContentControl
         double width = Math.Min(WidthFor(Size), availableSize.Width);
         Size desired = base.MeasureOverride(availableSize.WithWidth(width));
         return new Size(width, desired.Height);
+    }
+
+    private void LetRingShow()
+    {
+        SetCurrentValue(ClipToBoundsProperty, false);
+        if (_shell is null)
+        {
+            return;
+        }
+
+        foreach (var ancestor in this.GetVisualAncestors())
+        {
+            if (ReferenceEquals(ancestor, _shell))
+            {
+                break;
+            }
+
+            ancestor.SetCurrentValue(ClipToBoundsProperty, false);
+        }
     }
 
     private void ApplySize() => InvalidateMeasure();

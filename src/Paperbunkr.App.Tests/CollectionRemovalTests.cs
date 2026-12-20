@@ -452,7 +452,7 @@ public class CollectionRemovalTests : IDisposable
         Directory.CreateDirectory(outDir);
         var bitmap = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         bitmap.Render(window);
-        bitmap.Save(Path.Combine(outDir, $"{name}.png"));
+        bitmap.Save(Path.Combine(outDir, $"{name}.png"), PngBitmapEncoderOptions.Default);
     }
 
     [Fact]

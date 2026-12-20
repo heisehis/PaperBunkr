@@ -3,6 +3,10 @@
   "id": "paperbunkr.arcade",
   "name": "Arcade",
   "base": {
+    "icons": {
+      "navigation.insights": "symbol:DataBarVertical",
+      "navigation.smart": "symbol:Wand"
+    },
     "palette": {
       "canvas": "#1A1033",
       "ink": "#F3E9FF",
@@ -240,6 +244,9 @@
       },
       "progress": {
         "form": "segmented"
+      },
+      "splash": {
+        "effect": "arcade-grid"
       }
     }
   },

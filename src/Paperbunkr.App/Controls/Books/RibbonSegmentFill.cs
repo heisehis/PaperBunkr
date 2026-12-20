@@ -58,5 +58,11 @@ public sealed class RibbonSegmentFill : Control
         {
             context.DrawRectangle(Brush("PbAccentBrush"), null, new Rect(0, 0, rect.Width * fill, rect.Height), radius, radius);
         }
+
+        var line = new Pen(Brush("PbSurface1Brush"), 1);
+        for (double y = 3.5; y < rect.Height - 1; y += 3)
+        {
+            context.DrawLine(line, new Point(0, y), new Point(rect.Width, y));
+        }
     }
 }

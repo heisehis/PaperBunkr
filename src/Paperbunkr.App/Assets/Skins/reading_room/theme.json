@@ -38,6 +38,9 @@
       },
       "ring": {
         "style": "double"
+      },
+      "splash": {
+        "effect": "reading-lamplight"
       }
     }
   },

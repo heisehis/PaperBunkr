@@ -13,10 +13,11 @@ public sealed partial class OrganizeResultDialogViewModel : ObservableObject
     private readonly Func<Task<UndoResult>> _undo;
     private readonly Action _close;
 
-    public OrganizeResultDialogViewModel(IReadOnlyList<ProfileResult> results, Func<Task<UndoResult>> undo, Action close)
+    public OrganizeResultDialogViewModel(IReadOnlyList<ProfileResult> results, Func<Task<UndoResult>> undo, Action close, string? notice = null)
     {
         _undo = undo;
         _close = close;
+        Notice = notice;
         Done = results.Sum(r => r.Result.Succeeded.Count);
         InPlace = results.Sum(r => r.Result.AlreadyInPlace.Count);
         Skipped = results.Sum(r => r.Result.Skipped.Count);
@@ -42,6 +43,10 @@ public sealed partial class OrganizeResultDialogViewModel : ObservableObject
     public IReadOnlyList<string> FailureLines { get; }
 
     public bool HasFailures => Failed > 0;
+
+    public string? Notice { get; }
+
+    public bool HasNotice => Notice is not null;
 
     [ObservableProperty]
     private string _undoStatus = string.Empty;

@@ -134,25 +134,25 @@
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="Height" Value="150" />
         <Setter Property="CornerRadius" Value="12,12,8,8" />
-        <Setter Property="Background" Value="{DynamicResource PbLongboxBackBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
     </Style>
     <Style Selector="Border.boxFront">
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="Height" Value="58" />
         <Setter Property="CornerRadius" Value="6,6,12,12" />
-        <Setter Property="Background" Value="{DynamicResource PbLongboxLipBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="BoxShadow" Value="{DynamicResource PbShelfShadow}" />
     </Style>
     <Style Selector="TextBlock.lipText">
         <Setter Property="FontFamily" Value="{DynamicResource PbDisplayFontFamily}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="Opacity" Value="0.85" />
     </Style>
     <Style Selector="TextBlock.lipCount">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
         <Setter Property="Opacity" Value="0.75" />
     </Style>
     <Style Selector="Border.lipSlot">
@@ -162,7 +162,7 @@
         <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="Margin" Value="0,14,0,0" />
         <Setter Property="CornerRadius" Value="{StaticResource PbRadiusChip}" />
-        <Setter Property="Background" Value="{DynamicResource PbLongboxSlotBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface0Brush}" />
     </Style>
 
     <Style Selector="Button.comic">
@@ -245,14 +245,14 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Height" Value="340" />
         <Setter Property="CornerRadius" Value="8,8,0,0" />
-        <Setter Property="Background" Value="{DynamicResource PbLongboxTabBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource PbLongboxLabelBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.groupTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource PbLongboxTabBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
         <Setter Property="Opacity" Value="0.85" />
     </Style>
 

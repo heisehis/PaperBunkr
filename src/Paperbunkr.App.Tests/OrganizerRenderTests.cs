@@ -58,6 +58,6 @@ public class OrganizerRenderTests
         Directory.CreateDirectory(folder);
         using var bitmap = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         bitmap.Render(window);
-        bitmap.Save(Path.Combine(folder, name));
+        bitmap.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
     }
 }

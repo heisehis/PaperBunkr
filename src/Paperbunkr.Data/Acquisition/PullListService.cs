@@ -49,9 +49,12 @@ public static class PullListService
     public sealed record WeeklyRunResult(bool HasSource, ComicProvider Provider, int Releases, IReadOnlyList<WantedIssue> NewWants)
     {
         public IReadOnlyList<WantedIssue> Acquired { get; init; } = Array.Empty<WantedIssue>();
+
+        public string? SecondaryError { get; init; }
     }
 
-    public static async Task<WeeklyRunResult> RunWeeklyAsync(PaperbunkrDbContext context, IPullListSource? source, DateTime today, CancellationToken cancellationToken)
+    public static async Task<WeeklyRunResult> RunWeeklyAsync(PaperbunkrDbContext context, IPullListSource? source, DateTime today, CancellationToken cancellationToken,
+        IPullListSource? secondary = null)
     {
         if (source is null)
         {
@@ -59,12 +62,14 @@ public static class PullListService
         }
 
         int releases = await RefreshAsync(context, source, today, cancellationToken).ConfigureAwait(false);
+        var (extra, secondaryError) = await RefreshSecondaryAsync(context, source, secondary, today.Date.AddDays(-DaysBack), today.Date.AddDays(DaysAhead), null, cancellationToken).ConfigureAwait(false);
+        releases += extra;
         var acquired = WantedService.CloseOwnedDetailed(context).Closed;
         FollowRules.Apply(context);
         var wants = PromoteFollowedReleasesDetailed(context, today);
         FollowRules.Apply(context);
         await ReleasePriceFetcher.FetchAsync(context, source, today.Date.AddDays(-DaysBack), today.Date.AddDays(DaysAhead), cancellationToken).ConfigureAwait(false);
-        return new WeeklyRunResult(true, source.Kind, releases, wants) { Acquired = acquired };
+        return new WeeklyRunResult(true, source.Kind, releases, wants) { Acquired = acquired, SecondaryError = secondaryError };
     }
 
     public const int MaxSeriesLookupsPerWeekFetch = 40;
@@ -72,18 +77,53 @@ public static class PullListService
     public const int MaxPriceLookupsPerWeekFetch = 8;
 
     public static async Task<int> FetchRangeAsync(PaperbunkrDbContext context, IPullListSource source, DateTime from, DateTime to, CancellationToken cancellationToken,
-        int maxSeriesLookups = MaxSeriesLookupsPerWeekFetch)
+        int maxSeriesLookups = MaxSeriesLookupsPerWeekFetch, IPullListSource? secondary = null)
     {
         var entries = await source.GetReleasesAsync(from.Date, to.Date, cancellationToken).ConfigureAwait(false);
         Store(context, source.Kind, entries, DateTime.UtcNow, from, to);
         await LookUpSeriesAsync(context, source, entries, maxSeriesLookups, cancellationToken).ConfigureAwait(false);
+        var (extra, _) = await RefreshSecondaryAsync(context, source, secondary, from, to, (from, to), cancellationToken).ConfigureAwait(false);
         await ReleasePriceFetcher.FetchAsync(context, source, from, to, cancellationToken, MaxPriceLookupsPerWeekFetch).ConfigureAwait(false);
-        return entries.Count;
+        return entries.Count + extra;
+    }
+
+    private static async Task<(int Count, string? Error)> RefreshSecondaryAsync(PaperbunkrDbContext context, IPullListSource primary, IPullListSource? secondary,
+        DateTime from, DateTime to, (DateTime From, DateTime To)? scope, CancellationToken cancellationToken)
+    {
+        if (secondary is null)
+        {
+            if (primary.Kind != ComicProvider.VerseDB)
+            {
+                context.PullListReleases.RemoveRange(context.PullListReleases.Where(r => r.Provider == ComicProvider.VerseDB));
+                context.SaveChanges();
+            }
+
+            ReleaseSourceStatus.Report(null);
+            return (0, null);
+        }
+
+        try
+        {
+            var entries = await secondary.GetReleasesAsync(from.Date, to.Date, cancellationToken).ConfigureAwait(false);
+            Store(context, secondary.Kind, entries, DateTime.UtcNow, scope?.From, scope?.To);
+            await LookUpSeriesAsync(context, secondary, entries, 0, cancellationToken).ConfigureAwait(false);
+            int listed = secondary is VerseDbReleaseSource verseDb ? verseDb.Listed : entries.Count;
+            ReleaseSourceStatus.Report(listed == entries.Count
+                ? $"VerseDB: {entries.Count} releases"
+                : $"VerseDB: {entries.Count} of {listed} listed issues usable");
+            return (entries.Count, null);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            ReleaseSourceStatus.Report($"VerseDB failed: {ex.Message}");
+            return (0, ex.Message);
+        }
     }
 
     private static async Task LookUpSeriesAsync(PaperbunkrDbContext context, IPullListSource source, IReadOnlyList<PullListEntry> entries, int lookupCap, CancellationToken cancellationToken)
     {
         var provider = source.Kind;
+        StoreEmbeddedSeries(context, provider, entries);
         var followedNames = context.WatchedSeries.Where(w => w.WatchFutureReleases && !w.IsPaused).Select(w => w.Name).ToList();
         var cached = context.ReleaseSeries.Where(m => m.Provider == provider).ToDictionary(m => m.SeriesId);
         var now = DateTime.UtcNow;
@@ -93,6 +133,7 @@ public static class PullListService
                     ? TimeSpan.FromDays(1) : TimeSpan.FromDays(30)))
             .Select(m => m.SeriesId).ToHashSet();
         var unknown = entries
+            .Where(e => e.Series is null)
             .GroupBy(e => e.SeriesId)
             .Where(g => !known.Contains(g.Key))
             .Select(g => (Id: g.Key, Name: g.First().SeriesName))
@@ -143,6 +184,34 @@ public static class PullListService
         }
     }
 
+    private static void StoreEmbeddedSeries(PaperbunkrDbContext context, ComicProvider provider, IReadOnlyList<PullListEntry> entries)
+    {
+        var embedded = entries.Where(e => e.Series is not null).GroupBy(e => e.SeriesId).Select(g => g.First().Series!).ToList();
+        if (embedded.Count == 0)
+        {
+            return;
+        }
+
+        var cached = context.ReleaseSeries.Where(m => m.Provider == provider).ToDictionary(m => m.SeriesId);
+        foreach (var info in embedded)
+        {
+            if (!cached.TryGetValue(info.SeriesId, out var row))
+            {
+                row = new ReleaseSeriesInfo { Provider = provider, SeriesId = info.SeriesId };
+                context.ReleaseSeries.Add(row);
+            }
+
+            row.Name = info.Name;
+            row.Publisher = info.Publisher ?? row.Publisher;
+            row.YearBegan = info.YearBegan ?? row.YearBegan;
+            row.SeriesType = info.SeriesType ?? row.SeriesType;
+            row.Status = info.Status ?? row.Status;
+            row.FetchedAt = DateTime.UtcNow;
+        }
+
+        context.SaveChanges();
+    }
+
     public static void Store(PaperbunkrDbContext context, ComicProvider provider, IReadOnlyList<PullListEntry> entries, DateTime nowUtc,
         DateTime? scopeFrom = null, DateTime? scopeTo = null)
     {
@@ -169,7 +238,9 @@ public static class PullListService
         var fetched = entries.Select(e => e.IssueId).ToHashSet();
 
         bool InScope(PullListRelease r) => scopeFrom is null || scopeTo is null || (r.StoreDate >= scopeFrom.Value.Date && r.StoreDate <= scopeTo.Value.Date);
-        foreach (var stale in existing.Values.Where(r => r.Provider != provider || (!fetched.Contains(r.ExternalIssueId) && InScope(r))).ToList())
+        foreach (var stale in existing.Values.Where(r => r.Provider == provider
+                     ? !fetched.Contains(r.ExternalIssueId) && InScope(r)
+                     : provider != ComicProvider.VerseDB && r.Provider != ComicProvider.VerseDB).ToList())
         {
             context.PullListReleases.Remove(stale);
         }
@@ -178,7 +249,8 @@ public static class PullListService
     }
 
     public static ComicProvider ListProvider(PaperbunkrDbContext context) =>
-        context.PullListReleases.Select(r => (ComicProvider?)r.Provider).FirstOrDefault() ?? ComicProvider.Metron;
+        context.PullListReleases.Where(r => r.Provider != ComicProvider.VerseDB).Select(r => (ComicProvider?)r.Provider).FirstOrDefault()
+        ?? (context.PullListReleases.Any() ? ComicProvider.VerseDB : ComicProvider.Metron);
 
     public static IReadOnlyDictionary<int, string> CachedCovers(PaperbunkrDbContext context, IEnumerable<int> seriesIds)
     {
@@ -206,6 +278,9 @@ public static class PullListService
         return null;
     }
 
+    public static ComicProvider ProviderFor(PullListRelease release, ComicProvider listProvider) =>
+        release.Provider == ComicProvider.VerseDB ? ComicProvider.VerseDB : listProvider;
+
     public static int PromoteFollowedReleases(PaperbunkrDbContext context, DateTime today) => PromoteFollowedReleasesDetailed(context, today).Count;
 
     public static IReadOnlyList<WantedIssue> PromoteFollowedReleasesDetailed(PaperbunkrDbContext context, DateTime today)
@@ -215,20 +290,30 @@ public static class PullListService
         var upcoming = context.PullListReleases.Where(r => r.StoreDate >= today.Date && !r.IsHidden).ToList();
         var listProvider = ListProvider(context);
 
-        foreach (var watched in followed)
+        foreach (var merged in ReleaseMerge.Collapse(upcoming))
         {
-            if (ListSeriesIdFor(context, watched, listProvider) is not int seriesId)
+            var match = new[] { merged.Release, merged.Twin }
+                .Where(r => r is not null)
+                .SelectMany(r => followed
+                    .Where(w => ListSeriesIdFor(context, w, ProviderFor(r!, listProvider)) == r!.SeriesId && FollowRules.Allows(w, r.IssueNumber))
+                    .Select(w => (Watched: w, Release: r!)))
+                .FirstOrDefault();
+            if (match.Watched is null)
             {
                 continue;
             }
 
-            foreach (var release in upcoming.Where(r => r.SeriesId == seriesId && FollowRules.Allows(watched, r.IssueNumber)))
+            if (merged.Twin is { } twin && context.WantedIssues.Any(w =>
+                    (w.Provider == merged.Release.Provider && w.ExternalIssueId == merged.Release.ExternalIssueId)
+                    || (w.Provider == twin.Provider && w.ExternalIssueId == twin.ExternalIssueId)))
             {
-                if (WantedService.RequestFromRelease(context, watched, release) is { } wanted)
-                {
-                    wanted.WatchedSeries = watched;
-                    created.Add(wanted);
-                }
+                continue;
+            }
+
+            if (WantedService.RequestFromRelease(context, match.Watched, match.Release) is { } wanted)
+            {
+                wanted.WatchedSeries = match.Watched;
+                created.Add(wanted);
             }
         }
 

@@ -2,7 +2,7 @@ using Paperbunkr.Data.Entities;
 
 namespace Paperbunkr.Data.ComicVine;
 
-public sealed record PullListEntry(int IssueId, int SeriesId, string SeriesName, string IssueNumber, DateTime StoreDate, DateTime? CoverDate, string? ImageUrl, DateTime? FocDate = null);
+public sealed record PullListEntry(int IssueId, int SeriesId, string SeriesName, string IssueNumber, DateTime StoreDate, DateTime? CoverDate, string? ImageUrl, DateTime? FocDate = null, PullListSeriesInfo? Series = null);
 
 public sealed record PullListSeriesInfo(int SeriesId, string Name, string? Publisher, int? YearBegan, int? ComicVineId, int? GcdId = null, string? SeriesType = null, string? Status = null);
 

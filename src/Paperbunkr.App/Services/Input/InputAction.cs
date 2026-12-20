@@ -223,6 +223,7 @@ public static class InputActionIds
     public const string BooksEditSelection = "Books.EditSelection";
     public const string BooksDeleteSelection = "Books.DeleteSelection";
     public const string BooksSelectAll = "Books.SelectAll";
+    public const string BooksTogglePreview = "Books.TogglePreview";
 
     public const string CastContinue = "Cast.Continue";
     public const string CastFlip = "Cast.Flip";

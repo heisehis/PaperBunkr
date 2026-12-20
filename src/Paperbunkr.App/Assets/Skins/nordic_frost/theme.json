@@ -3,6 +3,11 @@
   "id": "paperbunkr.nordic_frost",
   "name": "Nordic Frost",
   "base": {
+    "icons": {
+      "navigation.library": "symbol:Layer",
+      "navigation.wanted": "symbol:FolderSearch",
+      "navigation.preferences": "symbol:Options"
+    },
     "palette": {
       "accent": "#88C0D0",
       "success": "#A3BE8C",
@@ -57,6 +62,9 @@
       },
       "progress": {
         "form": "smooth"
+      },
+      "splash": {
+        "effect": "nordic-snow"
       }
     }
   },

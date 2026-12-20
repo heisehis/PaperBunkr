@@ -12,15 +12,15 @@
         <DataTemplate x:Key="ColumnRowTemplate" x:DataType="vm:DetailListOptionField">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="6,0" Foreground="{DynamicResource PbTextBrush}" />
-                <TextBox Grid.Column="2" Text="{Binding Width}" Width="62" FontSize="12" ToolTip.Tip="Column width"
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource PbTextBrush}" />
+                <TextBox Grid.Column="2" Text="{Binding Width}" Width="62" FontSize="{DynamicResource PbFontSizeMeta}" ToolTip.Tip="Column width"
                          AutomationProperties.Name="{Binding Name, StringFormat='Width of {0}'}" />
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
 
     <controls:DialogCard Classes="longbox" Title="DETAIL LIST OPTIONS" Size="Large">
-        <StackPanel Spacing="14">
+        <StackPanel Spacing="16">
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="20">
                 <Button Classes="tab" Classes.active="{Binding IsPosterTab}" Content="Poster" IsVisible="{Binding IsComic}"
                         Command="{Binding SelectTabCommand}" CommandParameter="poster" AutomationProperties.AutomationId="DetailOptionsTab_Poster" />
@@ -34,8 +34,8 @@
                         Command="{Binding SelectTabCommand}" CommandParameter="sort" AutomationProperties.AutomationId="DetailOptionsTab_Sort" />
             </StackPanel>
 
-            <Panel Grid.Row="2" Margin="18,14" MinHeight="320">
-                <StackPanel IsVisible="{Binding IsPosterTab}" Spacing="10">
+            <Panel Grid.Row="2" Margin="16,16" MinHeight="320">
+                <StackPanel IsVisible="{Binding IsPosterTab}" Spacing="12">
                     <TextBlock Classes="hint" Text="Up to three lines of text under each cover, from any issue field." />
                     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                         <TextBlock Classes="fieldLabel" Text="FIRST LINE" VerticalAlignment="Center" />
@@ -65,7 +65,7 @@
                     <ListBox Grid.Row="1" Classes="optionList" Height="300" ItemsSource="{Binding ComicColumns}" SelectedItem="{Binding SelectedField}"
                              ItemTemplate="{StaticResource ColumnRowTemplate}"
                              AutomationProperties.Name="Comic List columns" AutomationProperties.AutomationId="DetailComicColumns" />
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" Margin="12,0,0,0" Width="100">
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8" Margin="12,0,0,0" Width="100">
                         <Button Classes="ghost" Content="Move up" Command="{Binding MoveFieldUpCommand}" AutomationProperties.AutomationId="DetailComicColumnUp" />
                         <Button Classes="ghost" Content="Move down" Command="{Binding MoveFieldDownCommand}" AutomationProperties.AutomationId="DetailComicColumnDown" />
                         <Button Classes="ghost" Content="Show all" Command="{Binding ShowAllColumnsCommand}" AutomationProperties.AutomationId="DetailComicColumnsShowAll" />
@@ -84,11 +84,11 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" Margin="12,0,0,0" Width="100">
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8" Margin="12,0,0,0" Width="100">
                         <Button Classes="ghost" Content="Move up" Command="{Binding MoveElementUpCommand}" AutomationProperties.AutomationId="DetailCardElementUp" />
                         <Button Classes="ghost" Content="Move down" Command="{Binding MoveElementDownCommand}" AutomationProperties.AutomationId="DetailCardElementDown" />
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="18" Margin="0,10,0,0">
+                    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="16" Margin="0,12,0,0">
                         <CheckBox Content="Read status mark" IsChecked="{Binding ShowCardStatus}" VerticalAlignment="Center" />
                         <TextBlock Classes="fieldLabel" Text="COVER FIT" VerticalAlignment="Center" />
                         <controls:SuggestBox Width="160" IsStrict="True" Text="{Binding CoverFit}" Suggestions="{Binding CoverFitChoices}"
@@ -102,7 +102,7 @@
                     <ListBox Grid.Row="1" Classes="optionList" Height="300" ItemsSource="{Binding ChapterColumns}" SelectedItem="{Binding SelectedField}"
                              ItemTemplate="{StaticResource ColumnRowTemplate}"
                              AutomationProperties.Name="Manga chapter columns" AutomationProperties.AutomationId="DetailChapterColumns" />
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6" Margin="12,0,0,0" Width="100">
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8" Margin="12,0,0,0" Width="100">
                         <Button Classes="ghost" Content="Move up" Command="{Binding MoveFieldUpCommand}" AutomationProperties.AutomationId="DetailChapterColumnUp" />
                         <Button Classes="ghost" Content="Move down" Command="{Binding MoveFieldDownCommand}" AutomationProperties.AutomationId="DetailChapterColumnDown" />
                         <Button Classes="ghost" Content="Show all" Command="{Binding ShowAllColumnsCommand}" AutomationProperties.AutomationId="DetailChapterColumnsShowAll" />
@@ -110,10 +110,10 @@
                     </StackPanel>
                 </Grid>
 
-                <StackPanel IsVisible="{Binding IsSortTab}" Spacing="10">
+                <StackPanel IsVisible="{Binding IsSortTab}" Spacing="12">
                     <TextBlock Classes="hint" Text="How the issues are ordered and split into sections. Specials share the sort and are never grouped." IsVisible="{Binding IsComic}" />
                     <TextBlock Classes="hint" Text="How the chapters are ordered and split into sections." IsVisible="{Binding IsManga}" />
-                    <Grid ColumnDefinitions="110,220,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="110,220,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
                         <TextBlock Classes="fieldLabel" Text="SORT BY" VerticalAlignment="Center" />
                         <controls:SuggestBox Grid.Column="1" IsStrict="True" Text="{Binding SortBy}" Suggestions="{Binding SortChoices}"
                                              AutomationProperties.Name="Sort by" />

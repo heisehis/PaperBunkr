@@ -219,7 +219,7 @@ public class SplashWindowPaletteTests
                 double scale = double.TryParse(Environment.GetEnvironmentVariable("PB_RENDER_SCALE"), System.Globalization.CultureInfo.InvariantCulture, out double sc) ? sc : 1;
                 var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize((int)(512 * scale), (int)(372 * scale)), new Avalonia.Vector(96 * scale, 96 * scale));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"splash-{theme}@{scale}.png"));
+                rtb.Save(Path.Combine(outDir, $"splash-{theme}@{scale}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

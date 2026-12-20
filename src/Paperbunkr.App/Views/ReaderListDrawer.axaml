@@ -8,7 +8,7 @@
              x:Name="Root">
 
     <Grid x:Name="OverlayRoot" Width="{Binding #Root.OverlayReference.Bounds.Width}" Height="{Binding #Root.OverlayReference.Bounds.Height}">
-        <Border Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
+        <Border x:Name="OverlayScrim" Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
         <Border x:Name="PanelCard" Width="{Binding #Root.DrawerWidth}" HorizontalAlignment="Left" Margin="16,72,0,16"
                 Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
                 CornerRadius="{DynamicResource PbRadiusLg}" BoxShadow="{StaticResource PbElevationShadow}">

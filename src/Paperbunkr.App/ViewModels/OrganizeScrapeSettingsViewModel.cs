@@ -9,6 +9,7 @@ using Paperbunkr.Data;
 using Paperbunkr.Data.ComicVine.Scraping;
 using Paperbunkr.Data.Credentials;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.Data.Metadata;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -151,6 +152,7 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _hasComicVineKey;
     [ObservableProperty] private bool _hasMetronLogin;
+    [ObservableProperty] private bool _hasVerseDbToken;
 
     public static System.Collections.Generic.IReadOnlyList<string> ProviderNames => SeriesMissingIssuesViewModel.ProviderNames;
 
@@ -295,6 +297,7 @@ public sealed partial class OrganizeScrapeSettingsViewModel : ViewModelBase
 
         HasComicVineKey = !string.IsNullOrEmpty(CredentialStore.Get(context, "ComicVine", CredentialKind.ApiKey));
         HasMetronLogin = Paperbunkr.Data.ComicVine.ComicProviderFactory.IsAvailable(context, ComicProvider.Metron);
+        HasVerseDbToken = CredentialStore.HasCredentials(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken);
         DefaultProviderText = Paperbunkr.Data.ComicVine.ComicProviderFactory.DisplayName(settings.DefaultProvider);
         SpeedText = settings.Speed.ToString();
         StrictnessText = settings.Strictness.ToString();

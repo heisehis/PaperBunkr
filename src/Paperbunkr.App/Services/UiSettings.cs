@@ -13,6 +13,8 @@ public sealed record UiSettings
     public string TileSize { get; init; } = "Theme default";
 
     public bool HoldToastsWhileReading { get; init; } = true;
+
+    public bool KeepReadyInTray { get; init; } = true;
 }
 
 public static class UiSettingsStore

@@ -585,7 +585,7 @@ public class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public void OpenFilePath_NewSupportedFile_ImportsAndOpens()
+    public void OpenFilePath_ComicNotInLibrary_IsReadWithoutBeingAdded()
     {
         string root = Path.Combine(Path.GetTempPath(), $"paperbunkr_openfilepath_new_{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -597,10 +597,12 @@ public class MainViewModelTests : IDisposable
             vm.OpenFilePath(file);
 
             Assert.True(vm.IsReader);
+            Assert.Equal("Add to library", vm.Reader.LibraryActionLabel);
+            Assert.False(vm.Reader.HasLibrary);
 
             var options = new DbContextOptionsBuilder<PaperbunkrDbContext>().UseSqlite($"Data Source={_dbPath}").Options;
             using var context = new PaperbunkrDbContext(options);
-            Assert.True(context.Issues.Any(i => i.FilePath == file));
+            Assert.False(context.Issues.Any(i => i.FilePath == file));
         }
         finally
         {

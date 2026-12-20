@@ -53,7 +53,7 @@ public sealed partial class SeriesMissingIssuesViewModel : ViewModelBase
 
     [ObservableProperty] private string _searchText = string.Empty;
 
-    public static IReadOnlyList<string> ProviderNames { get; } = ComicProviderFactory.All.Select(ComicProviderFactory.DisplayName).ToList();
+    public static IReadOnlyList<string> ProviderNames { get; } = ComicProviderFactory.ScrapeProviders.Select(ComicProviderFactory.DisplayName).ToList();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SearchWatermark), nameof(SearchLabel))]

@@ -31,7 +31,7 @@ public class TagPillContextMenuBuilderTests
         var entries = builder.Build(pill);
 
         Assert.True(entries!.Single(e => e.Header == "Defining").IsChecked);
-        Assert.False(entries.Single(e => e.Header == "Core").IsChecked);
+        Assert.False(entries!.Single(e => e.Header == "Core").IsChecked);
     }
 
     [Fact]

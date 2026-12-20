@@ -22,9 +22,23 @@
         </Style>
     </UserControl.Styles>
 
-    <controls:DialogCard Title="{Binding HeaderLabel}" Size="Medium">
-        <StackPanel>
-
+    <controls:DialogCard Title="{Binding HeaderLabel}" Size="Large">
+            <Grid ColumnDefinitions="140,*" ColumnSpacing="20">
+                <StackPanel Grid.Column="0" Spacing="8">
+                    <Border Width="140" Height="200" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                        <Grid>
+                            <Image Source="{Binding CoverPreview}" Stretch="UniformToFill" IsVisible="{Binding HasCoverPreview}" />
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12" Spacing="8" IsVisible="{Binding !HasCoverPreview}">
+                                <TextBlock Text="{Binding Title}" Classes="pbTextSection bookTitle" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource PbTextBrush}" />
+                                <TextBlock Text="NO COVER ART" Classes="pbTextOverline" HorizontalAlignment="Center" Foreground="{DynamicResource PbTextMutedBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Button Classes="secondary" Content="Change cover…" Command="{Binding ChangeCoverCommand}" />
+                    <Button Classes="ghost" Content="Reset" Command="{Binding ResetCoverCommand}" />
+                </StackPanel>
+                <TabControl x:Name="BookPropertiesTabs" Grid.Column="1">
+                    <TabItem Header="Details"><StackPanel>
             <WrapPanel>
                 <StackPanel Classes="field">
                     <TextBlock Classes="fieldLabel" Text="TITLE" />
@@ -80,6 +94,8 @@
                 </StackPanel>
             </Border>
 
+                    </StackPanel></TabItem>
+                    <TabItem Header="Series"><StackPanel>
             <Border Classes="card" Padding="0" Margin="0,0,0,16">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -121,6 +137,8 @@
                 </StackPanel>
             </Border>
 
+                    </StackPanel></TabItem>
+                    <TabItem Header="Genres, tags and sources"><StackPanel>
             <Border Classes="card" Padding="0" Margin="0,0,0,16">
                 <StackPanel>
                     <Border Classes="groupHeader">
@@ -157,25 +175,9 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="0">
-                <StackPanel>
-                    <Border Classes="groupHeader">
-                        <TextBlock Text="Cover" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource PbTextBrush}" />
-                    </Border>
-                    <Grid ColumnDefinitions="90,*" Margin="14">
-                        <Border Grid.Column="0" Width="70" Height="100" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
-                                Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1">
-                            <Image Source="{Binding CoverPreview}" Stretch="UniformToFill" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top" Orientation="Horizontal" Spacing="8">
-                            <Button Classes="ghost" Content="Change Cover…" Command="{Binding ChangeCoverCommand}" />
-                            <Button Classes="ghost" Content="Reset" Command="{Binding ResetCoverCommand}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
+                    </StackPanel></TabItem>
+                </TabControl>
+            </Grid>
         <controls:DialogCard.Footer>
             <StackPanel>
                 <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />

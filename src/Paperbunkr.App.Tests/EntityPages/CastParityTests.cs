@@ -85,6 +85,8 @@ public class CastParityTests : IDisposable
         SeriesStructureUiTests.Pump(page.LoadingTask);
         SeriesStructureUiTests.Pump(page.CatalogTask);
         RunLayout(window);
+        view.FindControl<ScrollViewer>("PageScroller")!.Offset = default;
+        RunLayout(window);
         body(view, window);
         window.Close();
     });
@@ -99,6 +101,7 @@ public class CastParityTests : IDisposable
         {
             var card = view.FindControl<CollectorCard>("HeroImage")!;
             var button = card.FindControl<Button>("CardButton")!;
+            window.MouseMove(new Point(5, 700));
             window.MouseMove(Middle(button, window));
             RunLayout(window);
             Assert.IsType<Rotate3DTransform>(card.FindControl<Panel>("Tilt")!.RenderTransform);
@@ -132,7 +135,7 @@ public class CastParityTests : IDisposable
     }
 
     [Fact]
-    public void TheStage_ShowsCollage_MoreOnlyWhenItOverflows_AndPlusNFlips()
+    public void TheStage_ShowsCollage_AndPowersOverflowRoutesToFullStoryFactsWithoutFlipping()
     {
         using (var context = Context())
         {
@@ -160,7 +163,16 @@ public class CastParityTests : IDisposable
             var more = page.FactGroups.Single(g => g.Title == "Powers").Chips[^1];
             Assert.Equal("+1", more.Label);
             more.Command!.Execute(null);
-            Assert.Equal(1, flips);
+            TestDispatcher.Drain();
+            RunLayout(window);
+            TestDispatcher.Drain();
+            RunLayout(window);
+            Assert.Equal(EntityTabIds.Overview, page.SelectedTabId);
+            var legacyPowers = Assert.Single(page.LegacyProfileRows, row => row.Label == "Powers");
+            Assert.Equal("Weather · Flight", legacyPowers.Value);
+            var target = view.FindControl<Control>(EntitySectionIds.StoryFacts)!;
+            Assert.Same(target, TopLevel.GetTopLevel(window)?.FocusManager?.GetFocusedElement());
+            Assert.Equal(0, flips);
 
             page.ShowFactsRow = false;
             Assert.False(page.HasFacts);
@@ -203,9 +215,12 @@ public class CastParityTests : IDisposable
 
         var page = Page();
         page.Load(ComicMetadataEntityKind.Character, _solo); SeriesStructureUiTests.Pump(page.LoadingTask);
-        Assert.True(page.ShowOneIssuePrompt);
+        Assert.True(page.ShowOneIssuePrompt, $"Shelf={page.ShelfCount}; missing={page.MissingCount}");
+        EntitySectionNavigationRequestedEventArgs? route = null;
+        page.SectionNavigationRequested += (_, args) => route = args;
         page.ShowMissingTabCommand.Execute(null);
-        Assert.True(page.ShowMissingTabContent);
+        Assert.Equal(EntityTabIds.Missing, route?.TabId);
+        Assert.Equal(EntitySectionIds.Missing, route?.SectionId);
 
         page.Load(ComicMetadataEntityKind.Character, _storm); SeriesStructureUiTests.Pump(page.LoadingTask);
         Assert.Contains("1 read", Assert.Single(page.Events).Detail);

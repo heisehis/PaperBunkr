@@ -37,14 +37,17 @@ public static class ReadingListReviewService
         static string? Id(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         static bool Conflict(string? x, string? y) => Id(x) is { } left && Id(y) is { } right && left != right;
         if (Conflict(a.ComicVineIssueId, b.ComicVineIssueId) || Conflict(a.MetronIssueId, b.MetronIssueId)
-            || Conflict(a.ComicVineSeriesId, b.ComicVineSeriesId) || Conflict(a.MetronSeriesId, b.MetronSeriesId)) return false;
+            || Conflict(a.ComicVineSeriesId, b.ComicVineSeriesId) || Conflict(a.MetronSeriesId, b.MetronSeriesId)
+            || Conflict(a.VerseDbIssueId, b.VerseDbIssueId) || Conflict(a.VerseDbSeriesId, b.VerseDbSeriesId)) return false;
         bool sameId = Id(a.ComicVineIssueId) is { } cv && cv == Id(b.ComicVineIssueId)
-            || Id(a.MetronIssueId) is { } metron && metron == Id(b.MetronIssueId);
+            || Id(a.MetronIssueId) is { } metron && metron == Id(b.MetronIssueId)
+            || Id(a.VerseDbIssueId) is { } verse && verse == Id(b.VerseDbIssueId);
         if (sameId) return true;
         return a.SeriesKey.Length > 0 && a.NumberKey.Length > 0 && a.SeriesKey == b.SeriesKey && a.NumberKey == b.NumberKey
             && a.Year == b.Year && NormalizeVolume(a.Volume) == NormalizeVolume(b.Volume) && Text(a.Format) == Text(b.Format)
             && Id(a.ComicVineIssueId) == Id(b.ComicVineIssueId) && Id(a.MetronIssueId) == Id(b.MetronIssueId)
-            && Id(a.ComicVineSeriesId) == Id(b.ComicVineSeriesId) && Id(a.MetronSeriesId) == Id(b.MetronSeriesId);
+            && Id(a.ComicVineSeriesId) == Id(b.ComicVineSeriesId) && Id(a.MetronSeriesId) == Id(b.MetronSeriesId)
+            && Id(a.VerseDbIssueId) == Id(b.VerseDbIssueId) && Id(a.VerseDbSeriesId) == Id(b.VerseDbSeriesId);
     }
 
     public static IReadOnlyList<ReviewEntry> EquivalentEntries(PaperbunkrDbContext db, ReviewEntry entry)

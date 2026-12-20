@@ -28,6 +28,8 @@ public class StoryEvent
 
     public string? MetronArcId { get; set; }
 
+    public string? VerseDbArcId { get; set; }
+
     public int? GcdArcId { get; set; }
     public List<EventMetadataState> MetadataStates { get; set; } = new();
     public List<EventDateEndpoint> DateEndpoints { get; set; } = new();

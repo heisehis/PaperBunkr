@@ -57,6 +57,43 @@ namespace Paperbunkr.Data.Migrations
                     b.ToTable("ScrapeSettingsRows");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.AccountSyncLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LocalId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<float?>("PushedRating")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("RemoteId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("State")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "Kind", "LocalId")
+                        .IsUnique();
+
+                    b.ToTable("AccountSyncLinks");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.AcquisitionSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -1250,6 +1287,21 @@ namespace Paperbunkr.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("VerseDbSyncCollection")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("VerseDbSyncEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("VerseDbSyncPullList")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("VerseDbSyncReading")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("VerseDbSyncWishList")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("WantedDownloadHintDismissed")
                         .HasColumnType("INTEGER");
 
@@ -2141,6 +2193,76 @@ namespace Paperbunkr.Data.Migrations
                     b.ToTable("ContinuitySuggestionDismissals");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.ContinuityUniverseAutoLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AddedSeriesIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ContinuityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("CreatedContinuity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IssueCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MetronUniverseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("VerseDbUniverseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MetronUniverseId", "VerseDbUniverseId")
+                        .IsUnique();
+
+                    b.ToTable("ContinuityUniverseAutoLinks");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.ContinuityUniverseLinkDismissal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DismissedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MetronUniverseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VerseDbUniverseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MetronUniverseId", "VerseDbUniverseId")
+                        .IsUnique();
+
+                    b.ToTable("ContinuityUniverseLinkDismissals");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.Creator", b =>
                 {
                     b.Property<int>("Id")
@@ -2302,6 +2424,9 @@ namespace Paperbunkr.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Count")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Detail")
                         .HasColumnType("TEXT");
 
@@ -2311,10 +2436,29 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<int>("FactKind")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsOriginalLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsUserEdited")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("LanguageCode")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SourceKind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("SourceProvider")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Value")
@@ -2324,6 +2468,14 @@ namespace Paperbunkr.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Kind", "EntityId");
+
+                    b.HasIndex("Kind", "EntityId", "FactKind", "SourceKind", "Position")
+                        .IsUnique()
+                        .HasFilter("\"SourceKind\" <> 1");
+
+                    b.HasIndex("Kind", "EntityId", "FactKind", "SourceKind", "SourceProvider", "Position")
+                        .IsUnique()
+                        .HasFilter("\"SourceKind\" = 1");
 
                     b.ToTable("EntityFacts");
                 });
@@ -2364,6 +2516,166 @@ namespace Paperbunkr.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("EntityPageStates");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityRelatedListId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RelatedEntityKind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Url")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityRelatedListId", "Generation", "PageNumber");
+
+                    b.HasIndex("EntityRelatedListId", "Generation", "Position")
+                        .IsUnique();
+
+                    b.ToTable("EntityRelatedItems");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedList", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompleteGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CurrentGeneration")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("ExternalOwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NextPage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OwnerKind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PendingGeneration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Relation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerKind", "OwnerId", "Provider", "Relation", "ExternalOwnerId")
+                        .IsUnique();
+
+                    b.ToTable("EntityRelatedLists");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedPage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ETag")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityRelatedListId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("FreshUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("MustRevalidate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("NextPage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("NoCache")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequestPage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Total")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EntityRelatedPages");
                 });
 
             modelBuilder.Entity("Paperbunkr.Data.Entities.EventArcSnapshot", b =>
@@ -3373,6 +3685,38 @@ namespace Paperbunkr.Data.Migrations
                     b.ToTable("IssuePages");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.IssueProviderStoryArcEvidence", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExternalStoryArcId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("IssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ExternalStoryArcId");
+
+                    b.HasIndex("IssueId", "Provider", "ExternalStoryArcId")
+                        .IsUnique();
+
+                    b.ToTable("IssueProviderStoryArcEvidence");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.IssueTag", b =>
                 {
                     b.Property<int>("Id")
@@ -3407,6 +3751,38 @@ namespace Paperbunkr.Data.Migrations
                     b.HasIndex("IssueId");
 
                     b.ToTable("IssueTags");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.IssueUniverseEvidence", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExternalUniverseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("IssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ExternalUniverseId");
+
+                    b.HasIndex("IssueId", "Provider", "ExternalUniverseId")
+                        .IsUnique();
+
+                    b.ToTable("IssueUniverseEvidence");
                 });
 
             modelBuilder.Entity("Paperbunkr.Data.Entities.IssueVariantCover", b =>
@@ -4605,6 +4981,12 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("VerseDbIssueId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VerseDbSeriesId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Volume")
                         .HasColumnType("TEXT");
 
@@ -5084,6 +5466,9 @@ namespace Paperbunkr.Data.Migrations
                     b.Property<bool>("EmptyRowAcknowledged")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Format")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("GcdMatchSource")
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
@@ -5098,6 +5483,9 @@ namespace Paperbunkr.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("LockedFields")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Medium")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("MetronAssociationsCheckedUtc")
@@ -5121,6 +5509,9 @@ namespace Paperbunkr.Data.Migrations
 
                     b.Property<string>("PreviousReadingMode")
                         .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PublicationType")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Publisher")
@@ -5607,6 +5998,9 @@ namespace Paperbunkr.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VerseDbArcId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("WikidataQid")
@@ -6563,6 +6957,29 @@ namespace Paperbunkr.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedItem", b =>
+                {
+                    b.HasOne("Paperbunkr.Data.Entities.EntityRelatedPage", "Page")
+                        .WithMany("StoredItems")
+                        .HasForeignKey("EntityRelatedListId", "Generation", "PageNumber")
+                        .HasPrincipalKey("EntityRelatedListId", "Generation", "PageNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Page");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedPage", b =>
+                {
+                    b.HasOne("Paperbunkr.Data.Entities.EntityRelatedList", "List")
+                        .WithMany("StoredPages")
+                        .HasForeignKey("EntityRelatedListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("List");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.EventArcSnapshot", b =>
                 {
                     b.HasOne("Paperbunkr.Data.Entities.StoryEvent", "StoryEvent")
@@ -6840,10 +7257,32 @@ namespace Paperbunkr.Data.Migrations
                     b.Navigation("Issue");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.IssueProviderStoryArcEvidence", b =>
+                {
+                    b.HasOne("Paperbunkr.Data.Entities.Issue", "Issue")
+                        .WithMany("ProviderStoryArcEvidence")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Issue");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.IssueTag", b =>
                 {
                     b.HasOne("Paperbunkr.Data.Entities.Issue", "Issue")
                         .WithMany("Tags")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Issue");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.IssueUniverseEvidence", b =>
+                {
+                    b.HasOne("Paperbunkr.Data.Entities.Issue", "Issue")
+                        .WithMany("ProviderUniverseEvidence")
                         .HasForeignKey("IssueId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -7418,6 +7857,16 @@ namespace Paperbunkr.Data.Migrations
                     b.Navigation("Credits");
                 });
 
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedList", b =>
+                {
+                    b.Navigation("StoredPages");
+                });
+
+            modelBuilder.Entity("Paperbunkr.Data.Entities.EntityRelatedPage", b =>
+                {
+                    b.Navigation("StoredItems");
+                });
+
             modelBuilder.Entity("Paperbunkr.Data.Entities.EventOrderEvidence", b =>
                 {
                     b.Navigation("CbroOverlapNotes");
@@ -7439,6 +7888,10 @@ namespace Paperbunkr.Data.Migrations
                     b.Navigation("FieldOverrides");
 
                     b.Navigation("MetadataProposals");
+
+                    b.Navigation("ProviderStoryArcEvidence");
+
+                    b.Navigation("ProviderUniverseEvidence");
 
                     b.Navigation("Tags");
                 });

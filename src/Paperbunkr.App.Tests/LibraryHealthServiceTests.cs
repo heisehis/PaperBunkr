@@ -186,7 +186,7 @@ public class LibraryHealthServiceTests : IDisposable
             present.FileIsMissing = true;
             present.MissingAcknowledged = true;
             present.IsContentEmpty = true;
-            present.Series.EmptyRowAcknowledged = true;
+            present.Series!.EmptyRowAcknowledged = true;
             context.SaveChanges();
         }
 

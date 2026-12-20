@@ -77,7 +77,7 @@ public class ReaderClusterRenderTests
                 RunLayout(window);
                 var rtb = new RenderTargetBitmap(new PixelSize(1310, 768));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"reader-clusters-{theme}.png"));
+                rtb.Save(Path.Combine(outDir, $"reader-clusters-{theme}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             }
         });

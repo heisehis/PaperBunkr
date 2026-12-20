@@ -14,7 +14,7 @@ public static class SpecialFormatCatalog
     internal static readonly string[] KavitaOnlyAdditions =
     {
         "Reference", "Box Set", "Anthology", "Omnibus", "Compendium", "Absolute",
-        "Graphic Novel", "GN", "FCBD", "Giant Size",
+        "Graphic Novel", "GN", "FCBD", "Giant Size", "One-Shot",
     };
 
     public static readonly IReadOnlySet<string> Values =

@@ -94,7 +94,7 @@ public class WantedRedesignRenderTests : IDisposable
         Directory.CreateDirectory(outDir);
         var rtb = new RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
         rtb.Render(window);
-        rtb.Save(Path.Combine(outDir, name));
+        rtb.Save(Path.Combine(outDir, name), PngBitmapEncoderOptions.Default);
     }
 
     [Theory]
@@ -193,6 +193,97 @@ public class WantedRedesignRenderTests : IDisposable
             vm.GoQueueCommand.Execute(null);
             RunLayout(window);
             Snap(window, "wanted-queue.png");
+            window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData("default")]
+    [InlineData("daylight")]
+    public void ThePopupsAndMenus_RenderOverTheScreen(string theme)
+    {
+        Theming.FoundationStyleTests.WithFoundation(theme, () =>
+        {
+            using var styles = AppStyles();
+            var app = Application.Current!;
+            var before = app.RequestedThemeVariant;
+            app.RequestedThemeVariant = theme == "daylight" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
+            try
+            {
+                SeedQueue();
+                var vm = Create();
+                vm.Refresh();
+                var screen = new WantedScreen { DataContext = vm };
+                var window = new Window { Content = screen, Width = 1366, Height = 768 };
+                window.Show();
+                RunLayout(window);
+
+                void Pop(string name, Action<WantedScreenViewModel> open, Action<WantedScreenViewModel> close)
+                {
+                    open(vm);
+                    RunLayout(window);
+                    Snap(window, $"wanted-{theme}-{name}.png");
+                    close(vm);
+                    RunLayout(window);
+                }
+
+                Pop("status", v => v.IsStatusOpen = true, v => v.IsStatusOpen = false);
+                Pop("overflow", v => v.IsOverflowOpen = true, v => v.IsOverflowOpen = false);
+                vm.GoReleasesCommand.Execute(null);
+                RunLayout(window);
+                Pop("filters", v => v.IsFiltersOpen = true, v => v.IsFiltersOpen = false);
+                Pop("calendar", v => v.IsCalendarOpen = true, v => v.IsCalendarOpen = false);
+                vm.GoPullListCommand.Execute(null);
+                RunLayout(window);
+                Pop("track", v => v.IsTrackOpen = true, v => v.IsTrackOpen = false);
+                vm.GoQueueCommand.Execute(null);
+                RunLayout(window);
+                Pop("sort", v => v.IsSortOpen = true, v => v.IsSortOpen = false);
+
+                window.Close();
+                MenuShot(theme, v => v.GoQueueCommand.Execute(null), "More actions for Night", "issue-menu");
+                MenuShot(theme, v => v.GoQueueCommand.Execute(null), "More actions for Red Harbor", "group-menu");
+                MenuShot(theme, v => v.GoPullListCommand.Execute(null), "Follow rules and more for Spawn", "series-menu");
+                MenuShot(theme, v => { }, "More actions for Spawn", "tile-menu");
+            }
+            finally
+            {
+                app.RequestedThemeVariant = before;
+            }
+        });
+    }
+
+    private void MenuShot(string theme, Action<WantedScreenViewModel> go, string namePrefix, string snapName)
+    {
+        var vm = Create();
+        vm.Refresh();
+        go(vm);
+        var window = new Window { Content = new WantedScreen { DataContext = vm }, Width = 1366, Height = 768 };
+        window.Show();
+        RunLayout(window);
+        var more = window.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(namePrefix) == true);
+        Paperbunkr.App.Controls.ContextMenuHost.ShowMenu(more, vm.BuildContextMenu(more.DataContext)!);
+        RunLayout(window);
+        Snap(window, $"wanted-{theme}-{snapName}.png");
+        window.Close();
+    }
+
+    [Fact]
+    public void TheHeader_ShedsItsFindBoxAndStatusText_BelowAThousandPixels()
+    {
+        Theming.FoundationStyleTests.WithFoundation("default", () =>
+        {
+            using var styles = AppStyles();
+            var vm = Create();
+            vm.Refresh();
+            var window = new Window { Content = new WantedScreen { DataContext = vm }, Width = 900, Height = 600 };
+            window.Show();
+            RunLayout(window);
+            Snap(window, "wanted-default-narrow.png");
+            var find = window.GetVisualDescendants().OfType<TextBox>().First(t => Avalonia.Automation.AutomationProperties.GetAutomationId(t) == "WantedFindBox");
+            var icon = window.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "WantedFindIconButton");
+            Assert.False(find.IsVisible);
+            Assert.True(icon.IsVisible);
             window.Close();
         });
     }

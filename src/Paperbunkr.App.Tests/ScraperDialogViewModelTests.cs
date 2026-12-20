@@ -2,12 +2,6 @@ using System.Threading;
 using Paperbunkr.App.Scraper;
 using Paperbunkr.Data.ComicVine.Scraping;
 using Paperbunkr.Data.Organizing;
-using Paperbunkr.App.Scraper;
-using Paperbunkr.Data.ComicVine.Scraping;
-using Paperbunkr.Data.Organizing;
-using Paperbunkr.App.Scraper;
-using Paperbunkr.Data.ComicVine.Scraping;
-using Paperbunkr.Data.Organizing;
 
 namespace Paperbunkr.App.Tests;
 

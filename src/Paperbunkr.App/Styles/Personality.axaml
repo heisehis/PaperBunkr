@@ -34,6 +34,10 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
     </Style>
 
+    <Style Selector="Window.pbDialogNeon Border.dropdown, Window.pbDialogTitleblock Border.dropdown, Window.pbDialogTerminal Border.dropdown">
+        <Setter Property="Margin" Value="12" />
+    </Style>
+
     <Style Selector="Window.pbCoverMat Border.cover">
         <Setter Property="BorderThickness" Value="3" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbTextBrush}" />
@@ -118,6 +122,9 @@
         <Setter Property="BorderThickness" Value="2" />
         <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
         <Setter Property="BoxShadow" Value="{DynamicResource PbGlowRing}" />
+    </Style>
+    <Style Selector="Window.pbDialogFrosted Border.dropdown, Window.pbDialogMarquee Border.dropdown">
+        <Setter Property="Margin" Value="12" />
     </Style>
     <Style Selector="Window.pbCoverFrost Border.cover">
         <Setter Property="BorderThickness" Value="1" />

@@ -10,7 +10,7 @@
         <StackPanel Spacing="12" controls:ScrollReveal.Enabled="True">
             <Border Classes="stage" IsVisible="{Binding Home.HasPicks}">
                 <Panel>
-                    <Border Background="{Binding Home.PickAccentColor, Converter={x:Static views:SpotlightAccentToBrushConverter.Instance}}" Opacity="0.55" IsHitTestVisible="False" />
+                    <Border Background="{DynamicResource PbAccentBrush}" Opacity="0.1" IsHitTestVisible="False" />
                     <Grid RowDefinitions="Auto,Auto">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="20,16,20,4">
                             <TextBlock Classes="pbTextHeading displayFace" Text="{Binding Title}" VerticalAlignment="Center"

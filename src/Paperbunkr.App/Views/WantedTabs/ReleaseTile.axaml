@@ -21,9 +21,13 @@
                             Background="{DynamicResource PbBadgeBrush}" ToolTip.Tip="A new #1">
                         <TextBlock Text="#1" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PbBadgeTextBrush}" />
                     </Border>
-                    <Border Classes="pbChip relTag fadeOnHover" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" IsVisible="{Binding IsOnMetronPullList}"
+                    <Border Classes="pbChip relTag fadeOnHover" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" IsVisible="{Binding ShowMetronPullTag}"
                             Background="{DynamicResource PbChromeBrush}" ToolTip.Tip="On your Metron pull list">
                         <TextBlock Text="Metron" FontSize="10" Foreground="{DynamicResource PbAccentTextBrush}" />
+                    </Border>
+                    <Border Classes="pbChip relTag fadeOnHover" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" IsVisible="{Binding HasProviderBadge}"
+                            Background="{DynamicResource PbChromeBrush}" ToolTip.Tip="Where this release is listed">
+                        <TextBlock Text="{Binding ProviderBadge}" FontSize="10" Foreground="{DynamicResource PbTextMutedBrush}" />
                     </Border>
                     <Border Classes="relPop" VerticalAlignment="Bottom" Margin="8">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">

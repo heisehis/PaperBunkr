@@ -5,10 +5,10 @@ namespace Paperbunkr.Data.Acquisition;
 
 public sealed class PullMembership
 {
-    private readonly HashSet<int> _followedSeries;
+    private readonly HashSet<(ComicProvider Provider, int SeriesId)> _followedSeries;
     private readonly HashSet<(ComicProvider Provider, int IssueId)> _requested;
 
-    private PullMembership(HashSet<int> followedSeries, HashSet<(ComicProvider, int)> requested)
+    private PullMembership(HashSet<(ComicProvider, int)> followedSeries, HashSet<(ComicProvider, int)> requested)
     {
         _followedSeries = followedSeries;
         _requested = requested;
@@ -16,12 +16,15 @@ public sealed class PullMembership
 
     public static PullMembership Load(PaperbunkrDbContext context, ComicProvider listProvider)
     {
-        var followed = new HashSet<int>();
+        var followed = new HashSet<(ComicProvider, int)>();
         foreach (var watched in context.WatchedSeries.AsNoTracking().Where(w => w.WatchFutureReleases && !w.IsPaused).ToList())
         {
-            if (PullListService.ListSeriesIdFor(context, watched, listProvider) is int listId)
+            foreach (var provider in new[] { listProvider, ComicProvider.VerseDB }.Distinct())
             {
-                followed.Add(listId);
+                if (PullListService.ListSeriesIdFor(context, watched, provider) is int listId)
+                {
+                    followed.Add((provider, listId));
+                }
             }
         }
 
@@ -35,7 +38,7 @@ public sealed class PullMembership
         return new PullMembership(followed, requested);
     }
 
-    public bool IsFollowed(PullListRelease release) => _followedSeries.Contains(release.SeriesId);
+    public bool IsFollowed(PullListRelease release) => _followedSeries.Contains((release.Provider, release.SeriesId));
 
     public bool IsRequested(PullListRelease release) => _requested.Contains((release.Provider, release.ExternalIssueId));
 

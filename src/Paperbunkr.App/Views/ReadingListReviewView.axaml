@@ -38,7 +38,16 @@
                 <TextBlock Classes="pbTextSection" Text="Choose lists to match" />
                 <ListBox Grid.Row="1" x:Name="ListSelector" ItemsSource="{Binding Lists}" AutomationProperties.Name="Lists to review">
                     <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewListOption">
-                        <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Foreground="{DynamicResource PbTextBrush}" />
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+                            <CheckBox IsChecked="{Binding Selected}" MinWidth="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
+                            <Border Grid.Column="1" Width="36" Height="54" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                <Image views:AsyncCoverImage.SourceId="{Binding CoverKey}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Classes="pbTextBody" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="pbTextCaption" Text="{Binding UnresolvedLabel}" />
+                            </StackPanel>
+                        </Grid>
                     </DataTemplate></ListBox.ItemTemplate>
                 </ListBox>
                 <Button Grid.Row="2" Classes="primary" HorizontalAlignment="Right" Content="Review selected lists" Command="{Binding ReviewSelectedCommand}" />
@@ -130,9 +139,19 @@
                         <Button Grid.Column="1" Classes="ghost" Content="Return to matching" Command="{Binding CloseHistoryCommand}" /></Grid>
                     <ListBox Grid.Row="1" x:Name="HistoryList" ItemsSource="{Binding History}" AutomationProperties.Name="Review batches">
                         <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ReviewHistoryRow">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <TextBlock Classes="pbTextBody" Text="{Binding Details}" TextWrapping="Wrap" />
-                                <Button Grid.Column="1" Classes="secondary sm" Content="Undo…" Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <ItemsControl ItemsSource="{Binding CoverKeys}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Width="28" Height="42" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" Background="{DynamicResource PbSurface3Brush}">
+                                                <Image views:AsyncCoverImage.SourceId="{Binding}" Stretch="UniformToFill" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Grid.Column="1" Classes="pbTextBody" Text="{Binding Details}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Classes="secondary sm" Content="Undo…" Command="{Binding $parent[views:ReadingListReviewView].((vm:ReadingListReviewViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}" />
                             </Grid>
                         </DataTemplate></ListBox.ItemTemplate>
                     </ListBox>

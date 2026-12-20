@@ -21,20 +21,37 @@ public partial class MetadataEntityDetailScreenViewModel
 {
     private const int WantBatch = 50;
     private const int FactChipLimit = 2;
+    public string HeroDisplayName => Name.ToUpperInvariant();
+    public string StickyPrimaryLabel => IsPublisher ? "Show in Library" : IsCreator || IsLocation ? "Read in order" : "Continue";
     private const int CoversPerYear = 12;
     private static readonly TimeSpan CatalogRedrawEvery = TimeSpan.FromSeconds(15);
 
     private sealed record LongboxData(IReadOnlyList<EntityFact> Facts, EntityPageState? State, IReadOnlyList<EntityCatalogEntry> Catalog,
-        IReadOnlyList<string> MergedNames, IReadOnlyList<string> Created, string? Publisher, bool ShowFacts, bool ShowMissing, bool SpoilerSafe, bool CatalogSupported,
-        IReadOnlyDictionary<(ComicMetadataEntityKind Kind, string Name), (int Id, string? ImagePath)> Linked);
+        IReadOnlyList<string> MergedNames, IReadOnlyList<string> Created, IReadOnlyList<EntityProfileFactRow> CreatedCharacterRows, string? Publisher, bool ShowFacts, bool ShowMissing, bool SpoilerSafe, bool CatalogSupported,
+        IReadOnlyDictionary<(ComicMetadataEntityKind Kind, string Name), (int Id, string? ImagePath)> Linked, bool ComicVineMode, string? VerseDbExternalId);
 
     private IReadOnlyList<EntityFact> _facts = Array.Empty<EntityFact>();
     private IReadOnlyList<EntityCatalogEntry> _catalog = Array.Empty<EntityCatalogEntry>();
+    private IReadOnlyList<string> _createdCharacters = Array.Empty<string>();
+    private IReadOnlyList<FactChip> _createdCharacterChips = Array.Empty<FactChip>();
+    private IReadOnlyList<EntityProfileFactRow> _createdCharacterRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _profileFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _connectionFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _careerFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _legacyProfileRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _publisherProfileRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _comicVineStoryFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _verseDbStoryFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _metronConnectionFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _comicVineConnectionFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _verseDbConnectionFactRows = Array.Empty<EntityProfileFactRow>();
+    private IReadOnlyList<EntityProfileFactRow> _otherConnectionFactRows = Array.Empty<EntityProfileFactRow>();
     private IReadOnlyDictionary<(ComicMetadataEntityKind Kind, string Name), (int Id, string? ImagePath)> _linked =
         new Dictionary<(ComicMetadataEntityKind, string), (int, string?)>();
     private EntityPageState? _state;
     private string? _publisher;
     private bool _catalogSupported;
+    private bool _comicVineMode;
     private bool _bioRevealed;
     private EntityCatalog _catalogService = null!;
 
@@ -103,9 +120,38 @@ public partial class MetadataEntityDetailScreenViewModel
         }
     }
 
-    public bool HasFacts => ShowFactsRow && !IsPublisher && (Debut is not null || FactGroups.Count > 0);
+    public bool HasFacts => ShowFactsRow && (Debut is not null || FactGroups.Count > 0 || IsPublisher && PublisherProfileRows.Count > 0);
+    public IReadOnlyList<string> CreatedCharacters => _createdCharacters;
+    public IReadOnlyList<FactChip> CreatedCharacterChips => _createdCharacterChips;
+    public IReadOnlyList<EntityProfileFactRow> CreatedCharacterRows => _createdCharacterRows;
+    public IReadOnlyList<EntityProfileFactRow> ProfileFactRows => _profileFactRows;
+    public IReadOnlyList<EntityProfileFactRow> ConnectionFactRows => _connectionFactRows;
+    public IReadOnlyList<EntityProfileFactRow> CareerFactRows => _careerFactRows;
+    public IReadOnlyList<EntityProfileFactRow> LegacyProfileRows => _legacyProfileRows;
+    public IReadOnlyList<EntityProfileFactRow> PublisherProfileRows => _publisherProfileRows;
+    public IReadOnlyList<EntityProfileFactRow> ComicVineStoryFactRows => _comicVineStoryFactRows;
+    public IReadOnlyList<EntityProfileFactRow> VerseDbStoryFactRows => _verseDbStoryFactRows;
+    public IReadOnlyList<EntityProfileFactRow> MetronConnectionFactRows => _metronConnectionFactRows;
+    public IReadOnlyList<EntityProfileFactRow> ComicVineConnectionFactRows => _comicVineConnectionFactRows;
+    public IReadOnlyList<EntityProfileFactRow> VerseDbConnectionFactRows => _verseDbConnectionFactRows;
+    public IReadOnlyList<EntityProfileFactRow> OtherConnectionFactRows => _otherConnectionFactRows;
+    public bool HasStandardStoryFactRows => ProfileFactRows.Count > 0 || LegacyProfileRows.Count > 0;
+    public bool HasComicVineStoryFactRows => ComicVineStoryFactRows.Count > 0;
+    public bool HasVerseDbStoryFactRows => VerseDbStoryFactRows.Count > 0;
+    public bool HasStoryFactRows => !IsPublisher && (HasStandardStoryFactRows || HasComicVineStoryFactRows || HasVerseDbStoryFactRows);
+    public bool HasMetronConnectionFactRows => MetronConnectionFactRows.Count > 0;
+    public bool HasComicVineConnectionFactRows => ComicVineConnectionFactRows.Count > 0;
+    public bool HasVerseDbConnectionFactRows => VerseDbConnectionFactRows.Count > 0;
+    public bool HasOtherConnectionFactRows => OtherConnectionFactRows.Count > 0;
+    public bool HasConnectionFacts => HasMetronConnectionFactRows || HasComicVineConnectionFactRows
+        || HasVerseDbConnectionFactRows || HasOtherConnectionFactRows;
+    public bool HasCareerFacts => CareerFactRows.Count > 0;
+    public bool HasCreatedCharacters => CreatedCharacterChips.Count > 0;
+    public bool ShowCreatorCreditsSection => IsCreator && SelectedTabId == EntityTabIds.Credits && HasCreatedCharacters;
+    public string AppearancesSectionLabel => IsCreator ? "Credits" : "Appearances";
     public bool IsCreator => Kind == ComicMetadataEntityKind.Creator;
     public bool IsLocation => Kind == ComicMetadataEntityKind.Location;
+    public bool ComicVineMode => _comicVineMode;
     public bool CanPin => !IsPublisher;
     public string PinLabel => IsPinned ? "Pinned" : "Pin";
     public bool CanFlip => !IsPublisher;
@@ -122,7 +168,7 @@ public partial class MetadataEntityDetailScreenViewModel
     public bool HasMergeChoice => MergePreview is not null;
     public string SharedHeading => SelectedNode is null ? string.Empty : EntityPageText.Count(SharedIssues.Count, "shared issue", "shared issues");
 
-    public bool HasRelationData => _facts.Any(f => f.FactKind is EntityFactKind.Ally or EntityFactKind.Enemy) && GraphNodes.Any(n => n.Relation != GraphRelation.None);
+    public bool HasRelationData => _facts.Any(IsVisibleGraphRelationship) && GraphNodes.Any(n => n.Relation != GraphRelation.None);
     public IReadOnlyList<GraphNode> VisibleNodes => GraphFilter == GraphRelation.None ? GraphNodes : GraphNodes.Where(n => n.Relation == GraphFilter).ToList();
     public bool GraphShowsEveryone => GraphFilter == GraphRelation.None;
     public bool GraphShowsAllies => GraphFilter == GraphRelation.Ally;
@@ -130,7 +176,7 @@ public partial class MetadataEntityDetailScreenViewModel
 
     public bool BioHidden => SpoilerSafeBio && !_bioRevealed && _page is not null && _page.AppearanceCount > 0 && _page.ReadCount == 0;
     public bool ShowBio => HasDescription && !BioHidden;
-    public string RealName => _facts.FirstOrDefault(f => f.FactKind == EntityFactKind.RealName)?.Value ?? string.Empty;
+    public string RealName => _facts.FirstOrDefault(f => f.FactKind == EntityFactKind.RealName && IsVisibleCharacterFact(f))?.Value ?? string.Empty;
 
     public int ShelfCount => _page?.AppearanceCount ?? 0;
     public int ReadShelfCount => _page?.ReadCount ?? 0;
@@ -208,11 +254,16 @@ public partial class MetadataEntityDetailScreenViewModel
     private void ClearLongbox()
     {
         _facts = Array.Empty<EntityFact>(); _catalog = Array.Empty<EntityCatalogEntry>(); _state = null; _catalogSupported = false; _bioRevealed = false; _publisher = null;
+        _comicVineMode = false;
+        _profileFactRows = _connectionFactRows = _careerFactRows = _legacyProfileRows = _publisherProfileRows = Array.Empty<EntityProfileFactRow>();
+        _comicVineStoryFactRows = _verseDbStoryFactRows = _metronConnectionFactRows = _comicVineConnectionFactRows = Array.Empty<EntityProfileFactRow>();
+        _verseDbConnectionFactRows = _otherConnectionFactRows = Array.Empty<EntityProfileFactRow>();
         FactGroups = Array.Empty<FactGroup>(); Debut = null; CardRows = CardStats = Array.Empty<CardRow>(); Timeline = Array.Empty<TimelineYear>();
         Missing = Array.Empty<MissingItem>(); MissingFilter = MissingFilter.All; CatalogNote = string.Empty; IsCatalogLoading = false;
         StarringOnly = false; AppearanceSearch = string.Empty; GraphNodes = Array.Empty<GraphNode>(); SelectedNode = null; GraphFilter = GraphRelation.None;
         IsPinned = false; MergedNames = Array.Empty<string>();
         IsImageDialogOpen = IsEditDialogOpen = IsMergeDialogOpen = IsWantAllDialogOpen = IsShortcutsOpen = false;
+        NotifyLongbox();
     }
 
     private static LongboxData LoadLongbox(PaperbunkrDbContext context, ComicMetadataEntityKind kind, int id, string name)
@@ -222,9 +273,19 @@ public partial class MetadataEntityDetailScreenViewModel
         var provider = EntityCatalog.ProviderFor(kind);
         bool supported = provider is { } p && Paperbunkr.Data.ComicVine.ComicProviderFactory.IsAvailable(context, p)
             && context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == id && e.Provider == p);
+        bool comicVineMode = kind == ComicMetadataEntityKind.Character
+            && Paperbunkr.Data.ComicVine.ComicProviderFactory.IsAvailable(context, ComicProvider.ComicVine)
+            && context.ComicMetadataExternalIds.Any(e => e.EntityKind == kind && e.EntityId == id
+                && e.Provider == ComicProvider.ComicVine && e.ExternalId != string.Empty);
+        string? verseDbExternalId = EntityProfileCompletion.SupportsVerseDb(kind)
+            ? context.ComicMetadataExternalIds.AsNoTracking().Where(e => e.EntityKind == kind && e.EntityId == id && e.Provider == ComicProvider.VerseDB)
+                .Select(e => e.ExternalId).FirstOrDefault()
+            : null;
         var settings = context.GetOrCreateAppSettings();
-        var created = kind == ComicMetadataEntityKind.Creator ? EntityFactStore.CreatedBy(context, name, 8) : Array.Empty<string>();
+        var createdCharacterRows = kind == ComicMetadataEntityKind.Creator ? CreatedCharacterFacts(context, name) : Array.Empty<EntityProfileFactRow>();
+        var created = createdCharacterRows.Select(row => row.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var linked = new Dictionary<(ComicMetadataEntityKind, string), (int, string?)>();
+        facts = EntityProfileFactResolver.ResolveForEntityPage(kind, facts);
         facts = LinkFacts(context, facts, created, linked);
 
         var issueIds = EntityIdentity.IssueIds(context, kind, id).Take(500).ToList();
@@ -232,8 +293,30 @@ public partial class MetadataEntityDetailScreenViewModel
             : context.Issues.AsNoTracking().Where(i => issueIds.Contains(i.Id) && i.Series!.PublisherEntityId != null)
                 .Select(i => i.Series!.PublisherEntityId!.Value).ToList().GroupBy(p => p).OrderByDescending(g => g.Count())
                 .Select(g => EntityNameLookup.Name(context, ComicMetadataEntityKind.Publisher, g.Key)).FirstOrDefault();
-        return new LongboxData(facts, state, EntityCatalog.Load(context, kind, id), EntityIdentity.MergedNames(context, kind, id), created, publisher,
-            settings.CastShowFactsRow, settings.CastShowMissing, settings.CastSpoilerSafeBio, supported, linked);
+        return new LongboxData(facts, state, EntityCatalog.Load(context, kind, id), EntityIdentity.MergedNames(context, kind, id), created, createdCharacterRows, publisher,
+            settings.CastShowFactsRow, settings.CastShowMissing, settings.CastSpoilerSafeBio, supported, linked, comicVineMode, verseDbExternalId);
+    }
+
+    private static IReadOnlyList<EntityProfileFactRow> CreatedCharacterFacts(PaperbunkrDbContext context, string creatorName)
+    {
+        var candidateIds = context.EntityFacts.AsNoTracking().Where(fact => fact.Kind == ComicMetadataEntityKind.Character
+                && fact.FactKind == EntityFactKind.Creator && fact.Value == creatorName)
+            .Select(fact => fact.EntityId).Distinct().ToList();
+        if (candidateIds.Count == 0) return Array.Empty<EntityProfileFactRow>();
+        var facts = context.EntityFacts.AsNoTracking().Where(fact => fact.Kind == ComicMetadataEntityKind.Character
+                && fact.FactKind == EntityFactKind.Creator && candidateIds.Contains(fact.EntityId))
+            .ToList().GroupBy(fact => fact.EntityId)
+            .SelectMany(group => EntityProfileFactResolver.Resolve(ComicMetadataEntityKind.Character, group.ToList())
+                .Where(fact => fact.FactKind == EntityFactKind.Creator && string.Equals(fact.Value, creatorName, StringComparison.OrdinalIgnoreCase))
+                .Take(1))
+            .ToList();
+        int[] ids = facts.Select(fact => fact.EntityId).ToArray();
+        if (ids.Length == 0) return Array.Empty<EntityProfileFactRow>();
+        var names = context.Characters.AsNoTracking().Where(character => ids.Contains(character.Id))
+            .Select(character => new { character.Id, character.Name }).ToDictionary(character => character.Id, character => character.Name);
+        return facts.Where(fact => names.ContainsKey(fact.EntityId)).Select(fact => new EntityProfileFactRow("Created character",
+            names[fact.EntityId], fact.Detail, fact.SourceKind.ToString(),
+            fact.SourceProvider?.ToString())).ToList();
     }
 
     private static IReadOnlyList<EntityFact> LinkFacts(PaperbunkrDbContext context, IReadOnlyList<EntityFact> facts, IReadOnlyList<string> created,
@@ -288,28 +371,45 @@ public partial class MetadataEntityDetailScreenViewModel
     private void ApplyLongbox(LongboxData data)
     {
         _facts = data.Facts; _catalog = data.Catalog; _state = data.State; _linked = data.Linked; _catalogSupported = data.CatalogSupported;
+        _comicVineMode = data.ComicVineMode;
+        SetVerseDbLinkedId(data.VerseDbExternalId);
+        OnPropertyChanged(nameof(CanLinkVerseDb));
+        _createdCharacters = data.Created;
+        _createdCharacterRows = data.CreatedCharacterRows.Select(row => row with { Command = NameChip(ComicMetadataEntityKind.Character, row.Value).Command }).ToList();
         _applyingSettings = true;
         ShowFactsRow = data.ShowFacts; ShowMissingOnTimeline = data.ShowMissing; SpoilerSafeBio = data.SpoilerSafe;
         _applyingSettings = false;
         IsPinned = data.State?.IsPinned == true;
         MergedNames = data.MergedNames;
         _publisher = data.Publisher;
+        RebuildProfileFactRows();
         RebuildFacts(data.Created);
         RebuildGraph();
         RebuildMissing();
         RebuildTimeline();
         RebuildCard();
         NotifyLongbox();
+        OnPropertyChanged(nameof(HasVerseDbAttribution));
+        OnPropertyChanged(nameof(HasVerseDbLink));
     }
 
     private void NotifyLongbox()
     {
-        foreach (string property in new[] { nameof(HasFacts), nameof(IsCreator), nameof(IsLocation), nameof(CanPin), nameof(CanFlip), nameof(CanEdit), nameof(CanStar),
+        foreach (string property in new[] { nameof(HasFacts), nameof(Description), nameof(HasDescription), nameof(AliasLabel), nameof(HasAliases), nameof(IsCreator), nameof(IsLocation), nameof(CanPin), nameof(CanFlip), nameof(CanEdit), nameof(CanStar),
             nameof(CanRemoveFromIssue), nameof(HasProviderLink), nameof(ProviderLinkLabel), nameof(HasMergedNames), nameof(HasRelationData), nameof(VisibleNodes), nameof(BioHidden), nameof(ShowBio), nameof(RealName), nameof(FanCoverA), nameof(FanCoverB), nameof(CrumbKind), nameof(Eyebrow),
             nameof(ShelfCount), nameof(ReadShelfCount), nameof(ReadFraction), nameof(ReadRingNumber), nameof(ReadRingCaption), nameof(ShowReadRing), nameof(WorldCount),
             nameof(HasShelfBar), nameof(ShelfFraction), nameof(ShelfPercent), nameof(ShelfLabel), nameof(MissingCount), nameof(WantedCount), nameof(MissingAllLabel),
-            nameof(MissingWantedLabel), nameof(ShowOneIssuePrompt), nameof(OneIssuePrompt), nameof(AppearanceResult), nameof(HasNoAppearanceMatches), nameof(PrimaryLabel) })
+            nameof(MissingWantedLabel), nameof(ShowOneIssuePrompt), nameof(OneIssuePrompt), nameof(AppearanceResult), nameof(HasNoAppearanceMatches), nameof(PrimaryLabel),
+            nameof(CreatedCharacters), nameof(CreatedCharacterChips), nameof(CreatedCharacterRows), nameof(ProfileFactRows), nameof(ConnectionFactRows), nameof(CareerFactRows), nameof(LegacyProfileRows),
+            nameof(PublisherProfileRows), nameof(ComicVineStoryFactRows), nameof(VerseDbStoryFactRows), nameof(MetronConnectionFactRows), nameof(ComicVineConnectionFactRows),
+            nameof(VerseDbConnectionFactRows), nameof(OtherConnectionFactRows), nameof(HasStandardStoryFactRows), nameof(HasComicVineStoryFactRows), nameof(HasVerseDbStoryFactRows),
+            nameof(HasMetronConnectionFactRows), nameof(HasComicVineConnectionFactRows), nameof(HasVerseDbConnectionFactRows), nameof(HasOtherConnectionFactRows), nameof(HasStoryFactRows), nameof(HasConnectionFacts), nameof(ComicVineMode), nameof(HasCareerFacts), nameof(HasCreatedCharacters),
+            nameof(ShowCreatorCreditsSection), nameof(AppearancesSectionLabel) })
             OnPropertyChanged(property);
+        RefreshProfileSheet();
+        RefreshRelationshipDisplay();
+        OnPropertyChanged(nameof(HeroDisplayName));
+        OnPropertyChanged(nameof(StickyPrimaryLabel));
     }
 
     private FactChip NameChip(ComicMetadataEntityKind kind, string value)
@@ -319,34 +419,228 @@ public partial class MetadataEntityDetailScreenViewModel
         return new FactChip(value, new RelayCommand(() => ShowInLibrary?.Invoke(value)), null, EntityImageResolver.Initials(value), true, $"Search the library for {value}");
     }
 
-    private FactChip MoreChip(IReadOnlyList<string> rest) =>
-        new($"+{rest.Count:N0}", FlipCardCommand, null, string.Empty, false, string.Join(", ", rest));
+    private FactChip MoreChip(IReadOnlyList<string> rest, string tabId, string sectionId) =>
+        new($"+{rest.Count:N0}", new RelayCommand(() => RequestSectionNavigation(tabId, sectionId)), null, string.Empty, false,
+            $"Show all {rest.Count:N0} in {TabLabel(tabId)}: {string.Join(", ", rest)}");
 
-    private FactGroup? Group(string title, ComicMetadataEntityKind? kind, IReadOnlyList<string> values, int limit, bool grows)
+    private FactGroup? Group(string title, ComicMetadataEntityKind? kind, IReadOnlyList<string> values, int limit, bool grows, string overflowTabId, string overflowSectionId)
     {
         if (values.Count == 0) return null;
         var chips = values.Take(limit).Select(v => kind is { } k ? NameChip(k, v) : new FactChip(v, null, null, string.Empty, false, v)).ToList();
-        if (values.Count > limit) chips.Add(MoreChip(values.Skip(limit).ToList()));
+        if (values.Count > limit) chips.Add(MoreChip(values.Skip(limit).ToList(), overflowTabId, overflowSectionId));
         return new FactGroup(title, chips, grows);
     }
 
-    private IReadOnlyList<string> Values(EntityFactKind kind) => _facts.Where(f => f.FactKind == kind).Select(f => f.Value).ToList();
+    private IReadOnlyList<string> Values(EntityFactKind kind) => _facts
+        .Where(fact => fact.FactKind == kind && IsFactAvailableInSummary(fact))
+        .Select(fact => fact.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static bool IsConnectionFact(EntityFact fact) => fact.FactKind is EntityFactKind.Creator or EntityFactKind.Team or EntityFactKind.Member
+        or EntityFactKind.Ally or EntityFactKind.Enemy;
+
+    private bool IsCareerFact(EntityFact fact) => IsCreator && fact.FactKind is (EntityFactKind.Role
+        or EntityFactKind.Born or EntityFactKind.Gender or EntityFactKind.Birthday or EntityFactKind.BirthDate
+        or EntityFactKind.DeathDate or EntityFactKind.Birthplace or EntityFactKind.Country or EntityFactKind.Award
+        or EntityFactKind.Alias or EntityFactKind.LocalizedName or EntityFactKind.OriginalLanguage
+        or EntityFactKind.Link or EntityFactKind.Website);
+
+    private bool IsFactAvailableInSummary(EntityFact fact)
+    {
+        if (Kind == ComicMetadataEntityKind.Character && IsComicVineCharacterFact(fact.FactKind))
+            return IsVisibleCharacterFact(fact);
+
+        if (fact.FactKind is EntityFactKind.Ally or EntityFactKind.Enemy)
+            return IsVisibleGraphRelationship(fact);
+
+        if (IsBaseConnectionFact(fact))
+            return fact.SourceKind != EntityFactSourceKind.Provider
+                || fact.SourceProvider == ComicProvider.Metron
+                || IsUserOwnedFact(fact);
+
+        if (fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.ComicVine)
+            return IsUserOwnedFact(fact);
+
+        if (fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.VerseDB)
+            return IsUserOwnedFact(fact) || IsCareerFact(fact);
+
+        return true;
+    }
+
+    private bool IsVisibleCharacterFact(EntityFact fact) => IsUserOwnedFact(fact)
+        || fact.SourceKind != EntityFactSourceKind.Provider
+        || fact.SourceProvider == ComicProvider.ComicVine;
+
+    private bool IsVisibleGraphRelationship(EntityFact fact) => fact.FactKind is EntityFactKind.Ally or EntityFactKind.Enemy
+        && (IsUserOwnedFact(fact) || fact.SourceKind == EntityFactSourceKind.Provider
+            && fact.SourceProvider == ComicProvider.ComicVine);
+
+    private EntityProfileFactRow FactRow(EntityFact fact, bool suppressDetail = false) => new(FactLabel(fact.FactKind), fact.Value,
+        suppressDetail ? null : fact.Detail,
+        fact.SourceKind.ToString(), fact.SourceProvider?.ToString(), ExternalFactCommand(fact), fact.LanguageCode,
+        fact.IsOriginalLanguage, fact.Count);
+
+    private IReadOnlyList<EntityProfileFactRow> BuildFactRows(IEnumerable<EntityFact> facts)
+    {
+        var rows = new List<EntityProfileFactRow>();
+        var repeatedFacts = new HashSet<EntityFactKind>
+        {
+            EntityFactKind.Power, EntityFactKind.Ability, EntityFactKind.Weakness, EntityFactKind.Equipment,
+            EntityFactKind.Ally, EntityFactKind.Enemy, EntityFactKind.Team, EntityFactKind.Member, EntityFactKind.Creator,
+            EntityFactKind.Role,
+        };
+
+        foreach (var group in facts.GroupBy(fact => (fact.FactKind, fact.SourceKind, fact.SourceProvider, fact.LanguageCode, fact.IsOriginalLanguage)))
+        {
+            var entries = group.ToList();
+            var values = entries.Select(fact => fact.Value).Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (repeatedFacts.Contains(group.Key.FactKind) && values.Count > 0)
+            {
+                var first = entries[0];
+                rows.Add(new EntityProfileFactRow(GroupedFactLabel(group.Key.FactKind), string.Join(" · ", values), null,
+                    first.SourceKind.ToString(), first.SourceProvider?.ToString(), LanguageCode: first.LanguageCode,
+                    IsOriginalLanguage: first.IsOriginalLanguage));
+                continue;
+            }
+
+            rows.AddRange(entries.Select(fact => FactRow(fact, repeatedFacts.Contains(fact.FactKind))));
+        }
+
+        return rows;
+    }
+
+    private static string GroupedFactLabel(EntityFactKind kind) => kind switch
+    {
+        EntityFactKind.Role => "Roles",
+        EntityFactKind.Team => "Teams",
+        EntityFactKind.Member => "Members",
+        EntityFactKind.Creator => "Created by",
+        EntityFactKind.Ally => "Allies",
+        EntityFactKind.Enemy => "Enemies",
+        _ => FactLabel(kind),
+    };
+
+    private ICommand? ExternalFactCommand(EntityFact fact) => fact.FactKind is (EntityFactKind.Link or EntityFactKind.Website)
+        && Uri.TryCreate(fact.Value, UriKind.Absolute, out var uri)
+        && uri.Scheme is ("http" or "https")
+            ? new RelayCommand(() => OpenUrl?.Invoke(fact.Value))
+            : null;
+
+    private void RebuildProfileFactRows()
+    {
+        var storyFacts = _facts.Where(IsStandardStoryFact).ToList();
+        _profileFactRows = BuildFactRows(storyFacts.Where(fact => fact.SourceKind != EntityFactSourceKind.ExistingLegacy));
+        _legacyProfileRows = BuildFactRows(storyFacts.Where(fact => fact.SourceKind == EntityFactSourceKind.ExistingLegacy));
+        _comicVineStoryFactRows = BuildFactRows(_facts.Where(IsComicVineStoryFact)
+            .Where(fact => !BioHidden || fact.FactKind != EntityFactKind.RealName));
+        _verseDbStoryFactRows = !IsLocation && !IsCreator && !IsPublisher
+            ? BuildFactRows(_facts.Where(IsVerseDbStoryFact))
+            : Array.Empty<EntityProfileFactRow>();
+
+        var connections = _facts.Where(IsConnectionFact).ToList();
+        _metronConnectionFactRows = BuildFactRows(connections.Where(IsMetronConnectionFact));
+        _verseDbConnectionFactRows = BuildFactRows(connections.Where(IsVerseDbConnectionFact));
+        _comicVineConnectionFactRows = BuildFactRows(connections.Where(IsComicVineConnectionFact));
+        _otherConnectionFactRows = BuildFactRows(connections.Where(fact => !IsMetronConnectionFact(fact) && !IsVerseDbConnectionFact(fact)
+            && !IsComicVineConnectionFact(fact) && (fact.SourceKind is EntityFactSourceKind.User or EntityFactSourceKind.ExistingLegacy
+                || IsUserOwnedFact(fact))));
+        _connectionFactRows = _metronConnectionFactRows.Concat(_verseDbConnectionFactRows)
+            .Concat(_comicVineConnectionFactRows).Concat(_otherConnectionFactRows).ToList();
+        _careerFactRows = BuildFactRows(_facts.Where(IsCareerFact));
+        _publisherProfileRows = BuildFactRows(_facts.Where(fact => fact.FactKind != EntityFactKind.ImageUrl));
+        _createdCharacterChips = _createdCharacters.Select(name => NameChip(ComicMetadataEntityKind.Character, name)).ToList();
+    }
+
+    private bool IsStandardStoryFact(EntityFact fact)
+    {
+        if (IsConnectionFact(fact) || IsCareerFact(fact) || fact.FactKind == EntityFactKind.ImageUrl
+            || fact.FactKind is EntityFactKind.Description or EntityFactKind.Alias)
+            return false;
+
+        if (Kind == ComicMetadataEntityKind.Character && IsComicVineCharacterFact(fact.FactKind))
+        {
+            if (IsComicVineStoryFact(fact) || IsVerseDbStoryFact(fact)) return false;
+            return fact.SourceKind != EntityFactSourceKind.Provider
+                || fact.SourceProvider is not (ComicProvider.ComicVine or ComicProvider.VerseDB)
+                || IsUserOwnedFact(fact);
+        }
+
+        if (IsVerseDbStoryFact(fact)) return false;
+        if (fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider is ComicProvider.ComicVine or ComicProvider.VerseDB)
+            return IsUserOwnedFact(fact);
+        return true;
+    }
+
+    private bool IsComicVineStoryFact(EntityFact fact) => Kind == ComicMetadataEntityKind.Character
+        && IsComicVineCharacterFact(fact.FactKind)
+        && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.ComicVine;
+
+    private bool IsVerseDbStoryFact(EntityFact fact) => EntityProfileCompletion.SupportsVerseDb(Kind)
+        && IsVerseDbOnlyStoryFact(fact.FactKind)
+        && !(Kind == ComicMetadataEntityKind.Character && IsComicVineCharacterFact(fact.FactKind))
+        && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.VerseDB;
+
+    private static bool IsComicVineCharacterFact(EntityFactKind kind) => kind is
+        EntityFactKind.RealName or EntityFactKind.Origin or EntityFactKind.Power or EntityFactKind.Debut;
+
+    private static bool IsVerseDbOnlyStoryFact(EntityFactKind kind) => kind is
+        EntityFactKind.RealName or EntityFactKind.Origin or EntityFactKind.Power or EntityFactKind.Debut
+        or EntityFactKind.Ability or EntityFactKind.Weakness or EntityFactKind.Equipment or EntityFactKind.Gender
+        or EntityFactKind.Birthday or EntityFactKind.Race or EntityFactKind.Birthplace or EntityFactKind.Occupation
+        or EntityFactKind.Height or EntityFactKind.Weight or EntityFactKind.Citizenship or EntityFactKind.Education
+        or EntityFactKind.EyeColor or EntityFactKind.HairColor or EntityFactKind.Role or EntityFactKind.LocalizedName
+        or EntityFactKind.OriginalLanguage or EntityFactKind.AlterEgo or EntityFactKind.IsRealPerson or EntityFactKind.RightsStatus
+        or EntityFactKind.AppearanceCount or EntityFactKind.SeriesCount or EntityFactKind.TeamCount or EntityFactKind.StoryArcCount
+        or EntityFactKind.FormationDate or EntityFactKind.DisbandedDate or EntityFactKind.Headquarters or EntityFactKind.MemberCount
+        or EntityFactKind.PublicListCount or EntityFactKind.BirthDate or EntityFactKind.DeathDate or EntityFactKind.Country
+        or EntityFactKind.Award or EntityFactKind.FoundedYear or EntityFactKind.FirstPublishedYear or EntityFactKind.ParentCompany
+        or EntityFactKind.Website or EntityFactKind.Status or EntityFactKind.Publisher or EntityFactKind.CreditCount or EntityFactKind.CharacterCount;
+
+    private static bool IsUserOwnedFact(EntityFact fact) => fact.SourceKind == EntityFactSourceKind.User || fact.IsUserEdited;
+
+    private static bool IsBaseConnectionFact(EntityFact fact) => fact.FactKind is EntityFactKind.Creator or EntityFactKind.Team or EntityFactKind.Member;
+
+    private bool IsMetronConnectionFact(EntityFact fact) => IsBaseConnectionFact(fact)
+        && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.Metron;
+
+    private bool IsVerseDbConnectionFact(EntityFact fact) => IsBaseConnectionFact(fact)
+        && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.VerseDB;
+
+    private bool IsComicVineConnectionFact(EntityFact fact) => Kind == ComicMetadataEntityKind.Character
+        && fact.FactKind is EntityFactKind.Ally or EntityFactKind.Enemy
+        && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.ComicVine;
 
     private void RebuildFacts(IReadOnlyList<string> created)
     {
-        var groups = new List<FactGroup?>
+        if (IsPublisher)
         {
-            Group("Created by", ComicMetadataEntityKind.Creator, Values(EntityFactKind.Creator), FactChipLimit, false),
-            Group("Teams", ComicMetadataEntityKind.Team, Values(EntityFactKind.Team), 1, true),
-            Group("Members", ComicMetadataEntityKind.Character, Values(EntityFactKind.Member), 4, true),
-            Group("Powers", null, Values(EntityFactKind.Power), 1, true),
-        };
+            FactGroups = Array.Empty<FactGroup>();
+            Debut = null;
+            OnPropertyChanged(nameof(HasFacts));
+            return;
+        }
+
+        var groups = new List<FactGroup?>();
+        if (Kind is ComicMetadataEntityKind.Character or ComicMetadataEntityKind.Team or ComicMetadataEntityKind.Location)
+            groups.Add(Group("Created by", ComicMetadataEntityKind.Creator, Values(EntityFactKind.Creator), FactChipLimit, false, EntityTabIds.Connections, EntitySectionIds.ConnectionsFacts));
+        if (Kind == ComicMetadataEntityKind.Character)
+        {
+            groups.Add(Group("Teams", ComicMetadataEntityKind.Team, Values(EntityFactKind.Team), 1, true, EntityTabIds.Connections, EntitySectionIds.ConnectionsFacts));
+            groups.Add(Group("Powers", null, Values(EntityFactKind.Power), 1, true, EntityTabIds.Overview, EntitySectionIds.StoryFacts));
+        }
+        if (Kind == ComicMetadataEntityKind.Team)
+            groups.Add(Group("Members", ComicMetadataEntityKind.Character, Values(EntityFactKind.Member), 4, true, EntityTabIds.Connections, EntitySectionIds.ConnectionsFacts));
         if (Kind == ComicMetadataEntityKind.Location && Related.Count > 0)
-            groups.Add(new FactGroup("Most seen here", Related.Take(5).Select(t => new FactChip(t.Name, new RelayCommand(() => OpenTileCommand.Execute(t)), t.ImagePath, t.Initials, true, $"Open {t.Name}")).ToList(), true));
+        {
+            var seen = Related.Take(5).Select(t => new FactChip(t.Name, new RelayCommand(() => OpenTileCommand.Execute(t)), t.ImagePath, t.Initials, true, $"Open {t.Name}")).ToList();
+            if (Related.Count > 5) seen.Add(MoreChip(Related.Skip(5).Select(t => t.Name).ToList(), EntityTabIds.Connections, EntitySectionIds.ConnectionsRelated));
+            groups.Add(new FactGroup("Most seen here", seen, true));
+        }
         if (Kind == ComicMetadataEntityKind.Creator)
         {
-            groups.Add(Group("Born", null, Values(EntityFactKind.Born), 1, false));
-            groups.Add(Group("Created", ComicMetadataEntityKind.Character, created, 5, true));
+            groups.Add(Group("Born", null, CreatorBornValues(), 1, false, EntityTabIds.Career, EntitySectionIds.CareerFacts));
+            groups.Add(Group("Created", ComicMetadataEntityKind.Character, created, 5, true, EntityTabIds.Credits, EntitySectionIds.CreatorCreatedCharacters));
+            groups.Add(Group("Roles", null, Values(EntityFactKind.Role), 2, true, EntityTabIds.Career, EntitySectionIds.CareerFacts));
         }
 
         FactGroups = groups.OfType<FactGroup>().ToList();
@@ -358,7 +652,7 @@ public partial class MetadataEntityDetailScreenViewModel
     {
         if (IsPublisher || _page is null) return null;
         string title = IsCreator ? "First work" : IsLocation ? "First seen" : "First appearance";
-        var fetched = _facts.FirstOrDefault(f => f.FactKind == EntityFactKind.Debut && f.Detail is not null);
+        var fetched = _facts.FirstOrDefault(f => f.FactKind == EntityFactKind.Debut && f.Detail is not null && IsVisibleDebutFact(f));
         if (fetched is not null)
         {
             var match = _catalog.FirstOrDefault(c => string.Equals(IssueTitle(c.Issue), fetched.Value, StringComparison.OrdinalIgnoreCase)
@@ -368,22 +662,18 @@ public partial class MetadataEntityDetailScreenViewModel
                 match?.OwnedIssueId is int shelved ? EntityTileItem.CoverKeyFor(shelved) : null, match?.Issue.ImageUrl, open);
         }
 
-        bool complete = _state is { CatalogNextPage: null, CatalogCheckedAt: not null };
-        var earliest = complete ? _catalog.Where(c => c.Issue.CoverDate is not null).OrderBy(c => c.Issue.CoverDate).FirstOrDefault() : null;
-        if (earliest is not null)
-        {
-            string label = IssueTitle(earliest.Issue);
-            string detail = EntityPageText.JoinDetail(earliest.Issue.CoverDate!.Value.ToString("MMM yyyy", CultureInfo.CurrentCulture), "Earliest on Metron",
-                earliest.IsOwned ? null : "not on your shelf");
-            ICommand command = earliest.OwnedIssueId is int owned ? new RelayCommand(() => _goIssue(owned)) : ShowMissingTabCommand;
-            string? cover = earliest.OwnedIssueId is int mine ? EntityTileItem.CoverKeyFor(mine) : null;
-            return new DebutFact(title, label, detail, cover, earliest.Issue.ImageUrl, command);
-        }
-
         if (_page.Appearances.FirstOrDefault() is not { } first) return null;
         return new DebutFact("First on your shelf", first.Label, EntityPageText.JoinDetail(first.Year?.ToString() ?? "Undated"),
             EntityTileItem.CoverKeyFor(first.Id), null, new RelayCommand(() => _goIssue(first.Id)));
     }
+
+    private bool IsVisibleDebutFact(EntityFact fact) => IsUserOwnedFact(fact)
+        || Kind == ComicMetadataEntityKind.Character
+            && fact.SourceKind == EntityFactSourceKind.Provider && fact.SourceProvider == ComicProvider.ComicVine
+        || Kind != ComicMetadataEntityKind.Character && fact.SourceKind == EntityFactSourceKind.Provider
+            && fact.SourceProvider == ComicProvider.Metron
+        || Kind == ComicMetadataEntityKind.Creator && fact.SourceKind == EntityFactSourceKind.Provider
+            && fact.SourceProvider == ComicProvider.VerseDB;
 
     private static string DateText(string? value) =>
         DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date.ToString("MMM yyyy", CultureInfo.CurrentCulture) : string.Empty;
@@ -401,27 +691,68 @@ public partial class MetadataEntityDetailScreenViewModel
             return values.Count <= take ? string.Join(", ", values) : $"{string.Join(", ", values.Take(take))} +{values.Count - take}";
         }
 
-        if (!BioHidden)
+        if (Kind == ComicMetadataEntityKind.Creator)
         {
-            Row("Real name", RealName);
-            Row("Debut", Debut is { Title: not "First on your shelf" } debut ? debut.Name : string.Empty);
-            Row("Born", List(EntityFactKind.Born, 1));
+            Row("Born", JoinList(CreatorBornValues(), 1));
+            Row("First work", Debut?.Name ?? string.Empty);
+            Row("Roles", List(EntityFactKind.Role, 2));
+        }
+        else if (Kind == ComicMetadataEntityKind.Character)
+        {
+            if (!BioHidden)
+            {
+                bool hasSelectedCharacterFact = _facts.Any(fact => IsComicVineCharacterFact(fact.FactKind)
+                    && (IsUserOwnedFact(fact) || fact.SourceKind == EntityFactSourceKind.Provider
+                        && fact.SourceProvider == ComicProvider.ComicVine));
+                if (ComicVineMode || hasSelectedCharacterFact)
+                {
+                    Row("Real name", RealName);
+                    Row("Debut", Debut is { Title: not "First on your shelf" } debut ? debut.Name : string.Empty);
+                    Row("Created by", List(EntityFactKind.Creator, 3));
+                    Row("Origin", List(EntityFactKind.Origin, 1));
+                    Row("Powers", List(EntityFactKind.Power, 3));
+                }
+                else
+                {
+                    Row("Created by", List(EntityFactKind.Creator, 3));
+                }
+            }
+        }
+        else
+        {
+            if (Debut is { Title: not "First on your shelf" } debut)
+                Row(debut.Title, debut.Name);
             Row("Created by", List(EntityFactKind.Creator, 3));
-            Row("Origin", List(EntityFactKind.Origin, 1));
-            Row("Powers", List(EntityFactKind.Power, 3));
-            Row("Teams", List(EntityFactKind.Team, 3));
-            if (rows.Count == 0 && !string.IsNullOrWhiteSpace(_page.Aliases)) Row("Also known as", _page.Aliases);
+            if (Kind == ComicMetadataEntityKind.Team)
+                Row("Members", List(EntityFactKind.Member, 3));
         }
 
-        if (rows.Count == 0) Row(Profile.Overline, BioHidden ? "Hidden until you read an issue" : "No facts fetched yet");
+        if (rows.Count == 0)
+            Row(Profile.Overline, BioHidden ? "Hidden until you read an issue" : "No profile facts yet");
         CardRows = rows;
         CardStats = new[]
         {
             new CardRow("On shelf", ShelfCount.ToString("N0", CultureInfo.CurrentCulture)),
             new CardRow("Read", ReadShelfCount.ToString("N0", CultureInfo.CurrentCulture)),
-            new CardRow("Series", _page.SeriesCount.ToString("N0", CultureInfo.CurrentCulture)),
+            new CardRow("Series in library", _page.SeriesCount.ToString("N0", CultureInfo.CurrentCulture)),
         };
     }
+
+    private IReadOnlyList<string> CreatorBornValues()
+    {
+        var born = Values(EntityFactKind.Born);
+        if (born.Count == 0) born = Values(EntityFactKind.BirthDate);
+        if (born.Count == 0) born = Values(EntityFactKind.Birthday);
+        return born.Select(FullDateText).ToList();
+    }
+
+    private static string FullDateText(string value) =>
+        DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : value;
+
+    private static string JoinList(IReadOnlyList<string> values, int take) => values.Count <= take
+        ? string.Join(", ", values)
+        : $"{string.Join(", ", values.Take(take))} +{values.Count - take}";
 
     private void RebuildTimeline()
     {
@@ -670,7 +1001,7 @@ public partial class MetadataEntityDetailScreenViewModel
     }
 
     [RelayCommand] private void FilterMissing(MissingFilter filter) => MissingFilter = filter;
-    [RelayCommand] private void ShowMissingTab() => SelectTab(EntityTabIds.Missing);
+    [RelayCommand] private void ShowMissingTab() => RequestSectionNavigation(EntityTabIds.Missing, EntitySectionIds.Missing);
     [RelayCommand] private void ShowConnections() => SelectTab(EntityTabIds.Connections);
     [RelayCommand] private void ShowCast() => OpenCast?.Invoke();
     [RelayCommand] private void GoToLibrary() => OpenLibrary?.Invoke();
@@ -745,8 +1076,20 @@ public partial class MetadataEntityDetailScreenViewModel
         var state = EntityIdentity.State(context, Kind, EntityId);
         state.Edited &= EntityEditedFields.Name;
         state.FactsCheckedAt = null;
+        var facts = context.EntityFacts.Where(f => f.Kind == Kind && f.EntityId == EntityId).ToList();
+        context.EntityFacts.RemoveRange(facts.Where(fact => fact.SourceKind == EntityFactSourceKind.User));
+        foreach (var fact in facts.Where(fact => fact.SourceKind != EntityFactSourceKind.User)) fact.IsUserEdited = false;
         var entity = EntityProfileCompletion.Find(context, Kind, EntityId);
-        if (entity is not null) entity.ImageCheckedAt = null;
+        if (entity is not null)
+        {
+            var canonical = EntityProfileFactResolver.Resolve(Kind, facts.Where(fact => fact.SourceKind != EntityFactSourceKind.User).ToList());
+            if (canonical.FirstOrDefault(fact => fact.FactKind == EntityFactKind.Description) is { } description)
+                entity.Description = description.Value;
+            string aliases = string.Join(", ", canonical.Where(fact => fact.FactKind == EntityFactKind.Alias && fact.LanguageCode is null)
+                .Select(fact => fact.Value));
+            if (aliases.Length > 0) entity.Aliases = aliases;
+            entity.ImageCheckedAt = null;
+        }
         context.SaveChanges();
         IsEditDialogOpen = false;
         Refresh();
@@ -919,4 +1262,29 @@ public partial class MetadataEntityDetailScreenViewModel
         int index = order.ToList().IndexOf(EntityId);
         OpenEntity?.Invoke(Kind, order[((index < 0 ? 0 : index + direction) + order.Count) % order.Count], null);
     }
+}
+
+public sealed record EntityProfileFactRow(string Label, string Value, string? Detail, string SourceKind, string? SourceProvider,
+    ICommand? Command = null, string? LanguageCode = null, bool IsOriginalLanguage = false, int? Count = null)
+{
+    public string DisplayValue => Count is int count ? count.ToString("N0", CultureInfo.CurrentCulture) : Value;
+    public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
+    public bool HasSourceProvider => !string.IsNullOrWhiteSpace(SourceProvider);
+    public bool HasCommand => Command is not null;
+    public bool HasLanguage => !string.IsNullOrWhiteSpace(LanguageCode);
+    public string LanguageLabel => IsOriginalLanguage ? $"{LanguageCode} · original locale" : LanguageCode ?? string.Empty;
+    public string SourceLabel => SourceKind switch
+    {
+        "Provider" => SourceProvider ?? "Provider",
+        "User" => "You",
+        "ExistingLegacy" => "Existing data",
+        _ => SourceProvider ?? SourceKind,
+    };
+    public string DisplayLabel => Label.ToUpperInvariant();
+    public string DisplaySourceLabel => SourceLabel.ToUpperInvariant();
+    public bool IsVerseDb => SourceProvider == "VerseDB";
+    public bool IsMetron => SourceProvider == "Metron";
+    public bool IsComicVine => SourceProvider == "ComicVine";
+    public bool IsLocal => SourceKind == "Local" || SourceProvider == "Local";
+    public bool IsUser => SourceKind == "User";
 }

@@ -122,7 +122,7 @@ public class EntityPageViewModelTests : IDisposable
                 new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Creator, Value = "Claremont" },
                 new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Team, Value = "X-Men" },
                 new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Power, Value = "Weather" },
-                new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Power, Value = "Flight" },
+                new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Power, Value = "Flight", Position = 1 },
                 new EntityFact { Kind = ComicMetadataEntityKind.Character, EntityId = Storm, FactKind = EntityFactKind.Ally, Value = "Wolverine" });
             context.Characters.Single(c => c.Id == Storm).Description = "Weather witch, thief and later a queen. " + new string('x', 20) + " Her powers answer to her mood, which she has learned to keep very still.";
             context.SaveChanges();
@@ -141,7 +141,7 @@ public class EntityPageViewModelTests : IDisposable
                 if (folder is null) return;
                 Directory.CreateDirectory(folder);
                 using var bitmap = new RenderTargetBitmap(new PixelSize(1302, 768)); bitmap.Render(window);
-                bitmap.Save(Path.Combine(folder, $"cast-{name}-{theme}.png"));
+                bitmap.Save(Path.Combine(folder, $"cast-{name}-{theme}.png"), PngBitmapEncoderOptions.Default);
             }
 
             Snap("story");
@@ -169,7 +169,7 @@ public class EntityPageViewModelTests : IDisposable
             if (folder is not null)
             {
                 using var bitmap = new RenderTargetBitmap(new PixelSize(1302, 768)); bitmap.Render(castWindow);
-                bitmap.Save(Path.Combine(folder, $"cast-index-{theme}.png"));
+                bitmap.Save(Path.Combine(folder, $"cast-index-{theme}.png"), PngBitmapEncoderOptions.Default);
             }
 
             castWindow.Close();
@@ -496,6 +496,31 @@ public class EntityPageViewModelTests : IDisposable
             var marvel = new Publisher { Name = "Marvel" };
             foreach (var series in context.Series) { series.PublisherEntity = marvel; series.Imprint = series.Name.StartsWith("Ultimate") ? "Ultimate" : "Marvel"; }
             context.SaveChanges(); publisher = marvel.Id;
+            var profileFacts = new[]
+            {
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.FormationDate, "1963"),
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.Headquarters, "Xavier Institute"),
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.MemberCount, "312"),
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.SeriesCount, "48"),
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.Member, "Storm"),
+                (ComicMetadataEntityKind.Team, XMen, EntityFactKind.Member, "Wolverine"),
+                (ComicMetadataEntityKind.Creator, Claremont, EntityFactKind.BirthDate, "1950-11-25"),
+                (ComicMetadataEntityKind.Creator, Claremont, EntityFactKind.Birthplace, "London"),
+                (ComicMetadataEntityKind.Creator, Claremont, EntityFactKind.Role, "Writer"),
+                (ComicMetadataEntityKind.Creator, Claremont, EntityFactKind.Award, "Will Eisner Hall of Fame"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.FoundedYear, "1939"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.FirstPublishedYear, "1939"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.Headquarters, "New York"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.ParentCompany, "Disney"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.Website, "https://marvel.com"),
+                (ComicMetadataEntityKind.Publisher, publisher, EntityFactKind.Status, "Active"),
+            };
+            context.EntityFacts.AddRange(profileFacts.Select((fact, index) => new EntityFact
+            {
+                Kind = fact.Item1, EntityId = fact.Item2, FactKind = fact.Item3, Value = fact.Item4, Position = index,
+                SourceKind = EntityFactSourceKind.Provider, SourceProvider = ComicProvider.VerseDB,
+            }));
+            context.SaveChanges();
         }
         var page = new MetadataEntityDetailScreenViewModel(() => { }, _ => { }, _ => { }, Context, (_, _, _) => Task.FromResult(EntityProfileOutcome.NotDue));
         var kinds = new (ComicMetadataEntityKind Kind, int Id, string[] Tabs)[]
@@ -513,6 +538,15 @@ public class EntityPageViewModelTests : IDisposable
             foreach (var (kind, id, tabs) in kinds)
             {
                 page.Load(kind, id); SeriesStructureUiTests.Pump(page.LoadingTask); RunLayout(window);
+                var collectorFrame = view.GetVisualDescendants().OfType<Panel>().Single(panel => panel.Name == "Frame");
+                var expectedFrame = kind switch
+                {
+                    ComicMetadataEntityKind.Creator => (Width: 108d, Height: 108d),
+                    ComicMetadataEntityKind.Location => (Width: 142d, Height: 82d),
+                    _ => (Width: 100d, Height: 142d),
+                };
+                Assert.Equal(expectedFrame.Width, collectorFrame.Width);
+                Assert.Equal(expectedFrame.Height, collectorFrame.Height);
                 var strip = view.FindControl<StackPanel>("TabStripPanel")!;
                 Assert.Equal(tabs, strip.Children.OfType<Button>().Where(b => b.IsVisible).Select(b => (string)b.Content!));
                 Assert.True(view.FindControl<Button>("PrimaryAction")!.IsEffectivelyVisible);
@@ -522,7 +556,7 @@ public class EntityPageViewModelTests : IDisposable
                 if (folder is null) continue;
                 Directory.CreateDirectory(folder);
                 using var bitmap = new RenderTargetBitmap(new PixelSize(1366, 768)); bitmap.Render(window);
-                bitmap.Save(Path.Combine(folder, $"entity-{kind.ToString().ToLowerInvariant()}-{theme}.png"));
+                bitmap.Save(Path.Combine(folder, $"entity-{kind.ToString().ToLowerInvariant()}-{theme}.png"), PngBitmapEncoderOptions.Default);
                 if (kind == ComicMetadataEntityKind.Character)
                 {
                     var manage = view.FindControl<Button>("ManageButton")!;
@@ -534,7 +568,7 @@ public class EntityPageViewModelTests : IDisposable
                     page.CloseImageDialogCommand.Execute(null); RunLayout(window);
                     page.SelectTab(EntityTabIds.Appearances); RunLayout(window);
                     using var grid = new RenderTargetBitmap(new PixelSize(1366, 768)); grid.Render(window);
-                    grid.Save(Path.Combine(folder, $"entity-character-appearances-{theme}.png"));
+                    grid.Save(Path.Combine(folder, $"entity-character-appearances-{theme}.png"), PngBitmapEncoderOptions.Default);
                 }
             }
             window.Close();

@@ -301,6 +301,8 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
 
     public bool HasSpecials => Specials.Count > 0;
 
+    public bool HasIssuesTab => ShowIssuesTab && !(_issueCards.Count == 0 && HasSpecials);
+
     public ObservableCollection<RelatedSeriesSample> Related { get; }
 
     public bool HasRelated => Related.Count > 0;
@@ -330,6 +332,8 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
     public string Publisher { get; private set; } = "Unknown";
 
     public int? PublisherYear { get; private set; }
+    public string SeriesClassificationText { get; private set; } = string.Empty;
+    public bool IsVerseDbSeriesLinked { get; private set; }
     public string ReadingModeLabel { get; private set; } = "Left to Right";
 
     private static readonly BulkFieldDescriptor WriterField = BulkFieldRegistry.Find("Writer");
@@ -399,13 +403,22 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         }
 
         OnPropertyChanged(nameof(HasSpecials));
+        OnPropertyChanged(nameof(HasIssuesTab));
         SeriesMetaFields seriesFields = SeriesMetaFields.FromSeries(series);
         Publisher = seriesFields.Publisher ?? "Unknown";
         PublisherYear = seriesFields.YearValue;
+        SeriesClassificationText = string.Join(" · ", new[] { series.Medium, series.Format, series.PublicationType }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        using (var metadataContext = _contextFactory())
+        {
+            IsVerseDbSeriesLinked = metadataContext.ExternalMediaIds.AsNoTracking()
+                .Any(link => link.SeriesId == series.Id && link.Provider == ExternalMetadataProvider.VerseDB);
+        }
         SetReadingModeLabel(series.ReadingMode);
         SetSeriesReaderDefaults(series);
         OnPropertyChanged(nameof(Publisher));
         OnPropertyChanged(nameof(PublisherYear));
+        OnPropertyChanged(nameof(SeriesClassificationText));
+        OnPropertyChanged(nameof(IsVerseDbSeriesLinked));
 
         if (IsMangaDetailHost && series.CanonicalReviewVersion > 0)
         {
@@ -451,7 +464,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
         TrackerSyncStatus = null;
         TrackerSyncErrorDetail = null;
 
-        ActiveTab = ShowIssuesTab ? "issues" : "related";
+        ActiveTab = !ShowIssuesTab ? "related" : HasIssuesTab ? "issues" : "specials";
         _onSelectionChanged?.Invoke();
 
         RunAutomaticTrackerBehaviors(series.Id);
@@ -1338,12 +1351,20 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
     private static readonly MetadataSearchProviderOption AniListOption = MetadataSearchProviderOption.For(ExternalMetadataProvider.AniList);
     private static readonly MetadataSearchProviderOption MangaBakaOption = MetadataSearchProviderOption.For(ExternalMetadataProvider.MangaBaka);
     private static readonly MetadataSearchProviderOption MangaDexOption = MetadataSearchProviderOption.For(ExternalMetadataProvider.MangaDex);
+    private static readonly MetadataSearchProviderOption VerseDbOption = MetadataSearchProviderOption.For(ExternalMetadataProvider.VerseDB);
 
     public IReadOnlyList<MetadataSearchProviderOption> MetadataProviderOptions
     {
         get
         {
             var options = new List<MetadataSearchProviderOption> { AniListOption, MangaBakaOption, MangaDexOption };
+            using (var context = _contextFactory())
+            {
+                if (VerseDbClient.FromContext(context) is not null)
+                {
+                    options.Add(VerseDbOption);
+                }
+            }
             if (_pluginHost is not null)
             {
                 options.AddRange(_pluginHost.GetNetSearchCommands().Select(MetadataSearchProviderOption.For));
@@ -1358,7 +1379,10 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedMetadataProviderText))]
+    [NotifyPropertyChangedFor(nameof(IsVerseDbMetadataProviderSelected))]
     private MetadataSearchProviderOption _selectedMetadataProvider = AniListOption;
+
+    public bool IsVerseDbMetadataProviderSelected => SelectedMetadataProvider.BuiltIn == ExternalMetadataProvider.VerseDB;
 
     public string SelectedMetadataProviderText
     {
@@ -1377,8 +1401,17 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
     {
         ExternalMetadataProvider.MangaBaka => MangaBakaMetadataProvider.Shared,
         ExternalMetadataProvider.MangaDex => MangaDexMetadataProvider.Shared,
+        ExternalMetadataProvider.VerseDB => CreateVerseDbProvider(),
         _ => _metadataProvider,
     };
+
+    private IMetadataProvider CreateVerseDbProvider()
+    {
+        using var context = _contextFactory();
+        return VerseDbClient.FromContext(context) is { } client
+            ? new VerseDbMetadataProvider(client)
+            : throw new InvalidOperationException("Connect VerseDB in Preferences → Connections first.");
+    }
 
     [ObservableProperty]
     private bool _isSearchingMetadata;
@@ -1562,7 +1595,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
             return;
         }
 
-        var metadata = await _pluginHost.Providers.CallAsync(provider.PluginKey, $"{provider.DisplayName} details", token => provider.Get(externalId, token)).ConfigureAwait(true);
+        var metadata = await _pluginHost.Providers.CallAsync(provider.PluginKey, $"{provider.DisplayName} details", async token => (await provider.Get(externalId, token).ConfigureAwait(true))!).ConfigureAwait(true);
         if (metadata is null)
         {
             MetadataSearchError = $"Couldn't get that match from {provider.DisplayName} (the plugin's log says why).";
@@ -2388,7 +2421,7 @@ public partial class DetailTabsViewModel : ViewModelBase, IContextMenuProvider, 
     private int? _externalRelationsRefreshedForSeriesId;
 
     [RelayCommand]
-    private void GoIssues() => ActiveTab = "issues";
+    private void GoIssues() => ActiveTab = ShowIssuesTab && !HasIssuesTab ? "specials" : "issues";
 
     [RelayCommand]
     private void GoSpecials() => ActiveTab = "specials";

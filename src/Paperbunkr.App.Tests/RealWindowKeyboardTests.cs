@@ -86,7 +86,7 @@ public class RealWindowKeyboardTests : IDisposable
         Directory.CreateDirectory(output);
         using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1366, 768));
         bitmap.Render(window);
-        bitmap.Save(Path.Combine(output, name));
+        bitmap.Save(Path.Combine(output, name), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
     [Fact]

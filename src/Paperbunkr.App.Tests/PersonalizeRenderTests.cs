@@ -146,7 +146,7 @@ public class PersonalizeRenderTests : IDisposable
                 var (window, _) = Open(service);
                 var rtb = new RenderTargetBitmap(new PixelSize(900, 980));
                 rtb.Render(window);
-                rtb.Save(Path.Combine(outDir, $"personalize-{theme}-{scale}.png"));
+                rtb.Save(Path.Combine(outDir, $"personalize-{theme}-{scale}.png"), PngBitmapEncoderOptions.Default);
                 window.Close();
             });
         }

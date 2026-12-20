@@ -217,7 +217,17 @@ public class ScreenInputTests : IDisposable
         WithThemeAndTokens(() =>
         {
             using var styles = AppStyles();
-            var screen = new HomeScreen { DataContext = NewHomeVm() };
+            using (var context = PaperbunkrDb.CreateContext())
+            {
+                var series = new Series { Name = "Fresh" };
+                series.Issues.Add(new Issue { Number = "1", PageCount = 20, AddedTime = DateTime.UtcNow, FilePath = @"C:\x\fresh-1.cbz" });
+                context.Series.Add(series);
+                context.SaveChanges();
+            }
+
+            var vm = NewHomeVm();
+            Assert.True(vm.HasPicks);
+            var screen = new HomeScreen { DataContext = vm };
             using var stage = new Stage(screen, i => screen.InputService = i);
 
             stage.Press(Key.PageDown, RawInputModifiers.Control, PhysicalKey.PageDown);

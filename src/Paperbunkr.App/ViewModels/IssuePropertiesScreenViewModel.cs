@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text.Json.Nodes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -169,6 +170,156 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
     [RelayCommand] private void SetCommunityRating5() => CommunityRating = ToggleStar(CommunityRating, 5);
 
     [ObservableProperty] private string _number = string.Empty;
+    [ObservableProperty] private string _upcText = string.Empty;
+    [ObservableProperty] private string _isbn = string.Empty;
+    [ObservableProperty] private string _verseDbLookupStatus = string.Empty;
+    [ObservableProperty] private bool _isVerseDbLookupBusy;
+    [ObservableProperty] private bool _hasVerseDbFieldReview;
+    public ObservableCollection<VerseDbIssueCandidate> VerseDbCandidates { get; } = new();
+    public ObservableCollection<VerseDbIssueFieldReview> VerseDbFieldReview { get; } = new();
+    private string? _pendingVerseDbIssueId;
+
+    [RelayCommand]
+    private Task LookupVerseDbUpcAsync() => LookupVerseDbAsync(UpcText, isIsbn: false);
+
+    [RelayCommand]
+    private Task LookupVerseDbIsbnAsync() => LookupVerseDbAsync(Isbn, isIsbn: true);
+
+    private async Task LookupVerseDbAsync(string barcode, bool isIsbn)
+    {
+        if (string.IsNullOrWhiteSpace(barcode))
+        {
+            VerseDbLookupStatus = isIsbn ? "Enter an ISBN first." : "Enter a UPC first.";
+            return;
+        }
+
+        using var context = _contextFactory();
+        var client = VerseDbClient.FromContext(context);
+        if (client is null)
+        {
+            VerseDbLookupStatus = "Connect VerseDB in Preferences → Connections first.";
+            return;
+        }
+
+        IsVerseDbLookupBusy = true;
+        VerseDbCandidates.Clear();
+        VerseDbFieldReview.Clear();
+        HasVerseDbFieldReview = false;
+        _pendingVerseDbIssueId = null;
+        VerseDbLookupStatus = "Searching VerseDB…";
+        try
+        {
+            var response = isIsbn
+                ? await client.LookupIsbnAsync(barcode.Trim(), CancellationToken.None).ConfigureAwait(true)
+                : await client.LookupUpcAsync(barcode.Trim(), CancellationToken.None).ConfigureAwait(true);
+            if (response.Status == Paperbunkr.Data.Metadata.VerseDbLookupStatus.NotFound)
+            {
+                VerseDbLookupStatus = "VerseDB did not find an issue for that code.";
+                return;
+            }
+
+            if (response.Status == Paperbunkr.Data.Metadata.VerseDbLookupStatus.Matched && response.Body?["data"] is JsonObject match)
+            {
+                VerseDbCandidates.Add(Candidate(match));
+                VerseDbLookupStatus = "One match found. Choose it to review available fields.";
+            }
+            else
+            {
+                foreach (var row in (response.Body?["matches"] as JsonArray)?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>())
+                {
+                    string id = Text(row["issue_id"]) ?? string.Empty;
+                    if (id.Length == 0) continue;
+                    VerseDbCandidates.Add(new VerseDbIssueCandidate(id,
+                        $"{Text(row["series_name"]) ?? "Unknown series"} #{Text(row["issue_number"]) ?? "?"}",
+                        Text(row["cover_url"]), null));
+                }
+                VerseDbLookupStatus = VerseDbCandidates.Count == 0 ? "VerseDB returned no selectable matches." : $"{VerseDbCandidates.Count} matches found. Select one to review.";
+            }
+        }
+        catch (VerseDbApiException ex)
+        {
+            VerseDbLookupStatus = ex.Message;
+        }
+        finally
+        {
+            IsVerseDbLookupBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReviewVerseDbCandidateAsync(VerseDbIssueCandidate? candidate)
+    {
+        if (candidate is null) return;
+        using var context = _contextFactory();
+        var client = VerseDbClient.FromContext(context);
+        if (client is null) return;
+        try
+        {
+            JsonObject? issueRoot = candidate.Details ?? await client.GetIssueAsync(candidate.Id, CancellationToken.None).ConfigureAwait(true);
+            JsonObject? issue = issueRoot?["data"] as JsonObject;
+            if (issue is null)
+            {
+                VerseDbLookupStatus = "VerseDB no longer has details for that issue.";
+                return;
+            }
+
+            VerseDbFieldReview.Clear();
+            AddReviewField("Number", Number, Text(issue["issue_number"]), nameof(Number));
+            AddReviewField("Title", Title, Text(issue["name"]), nameof(Title));
+            AddReviewField("Year", YearText, ParseYear(Text(issue["release_date"])), nameof(YearText));
+            AddReviewField("Summary", Summary, Text(issue["solicitation"]), nameof(Summary));
+            AddReviewField("Publisher", Publisher, Text(issue["publisher"]?["name"]), nameof(Publisher));
+            AddReviewField("UPC", UpcText, Text(issue["upc"]), nameof(UpcText));
+            AddReviewField("ISBN", Isbn, Text(issue["isbn"]), nameof(Isbn));
+            AddReviewField("Age rating", AgeRating, Text(issue["content_rating_label"]), nameof(AgeRating));
+            _pendingVerseDbIssueId = Text(issue["id"]) ?? candidate.Id;
+            HasVerseDbFieldReview = VerseDbFieldReview.Count > 0;
+            VerseDbLookupStatus = "Review each field, then apply selected values to this issue.";
+        }
+        catch (VerseDbApiException ex)
+        {
+            VerseDbLookupStatus = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void ApplyVerseDbFields()
+    {
+        if (string.IsNullOrWhiteSpace(_pendingVerseDbIssueId)) return;
+        foreach (var field in VerseDbFieldReview.Where(row => row.IsIncluded))
+        {
+            switch (field.PropertyName)
+            {
+                case nameof(Number): Number = field.ProposedValue; break;
+                case nameof(Title): Title = field.ProposedValue; break;
+                case nameof(YearText): YearText = field.ProposedValue; break;
+                case nameof(Summary): Summary = field.ProposedValue; break;
+                case nameof(Publisher): Publisher = field.ProposedValue; break;
+                case nameof(UpcText): UpcText = field.ProposedValue; break;
+                case nameof(Isbn): Isbn = field.ProposedValue; break;
+                case nameof(AgeRating): AgeRating = field.ProposedValue; break;
+            }
+        }
+        VerseDbLookupStatus = "Selected values applied to the editor. Save the issue to keep them.";
+        VerseDbCandidates.Clear();
+        VerseDbFieldReview.Clear();
+        HasVerseDbFieldReview = false;
+    }
+
+    private void AddReviewField(string name, string current, string? proposed, string propertyName)
+    {
+        if (string.IsNullOrWhiteSpace(proposed)) return;
+        VerseDbFieldReview.Add(new VerseDbIssueFieldReview(name, current, proposed, propertyName, string.IsNullOrWhiteSpace(current)));
+    }
+
+    private static VerseDbIssueCandidate Candidate(JsonObject issue) => new(
+        Text(issue["id"]) ?? string.Empty,
+        $"{Text(issue["series"]?["name"]) ?? "Unknown series"} #{Text(issue["issue_number"]) ?? "?"} · {Text(issue["name"]) ?? "Untitled"}",
+        Text(issue["cover_url"]),
+        new JsonObject { ["data"] = issue.DeepClone() });
+
+    private static string? Text(JsonNode? node) => node is null ? null : string.IsNullOrWhiteSpace(node.ToString()) ? null : node.ToString().Trim();
+    private static string? ParseYear(string? date) => DateTime.TryParse(date, out var parsed) ? parsed.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
     [ObservableProperty] private string _volumeText = string.Empty;
     [ObservableProperty] private string _countText = string.Empty;
     [ObservableProperty] private string _title = string.Empty;
@@ -654,6 +805,8 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
         CommunityRating = issue.CommunityRating.HasValue ? (int)issue.CommunityRating.Value : null;
 
         Number = issue.EffectiveNumber() ?? string.Empty;
+        UpcText = issue.Upc ?? string.Empty;
+        Isbn = issue.ISBN ?? string.Empty;
         VolumeText = issue.EffectiveVolume() ?? string.Empty;
         CountText = issue.Count?.ToString() ?? string.Empty;
         Title = issue.Title ?? string.Empty;
@@ -759,6 +912,8 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
         issue.CommunityRating = CommunityRating.HasValue ? (float?)CommunityRating.Value : null;
 
         issue.Number = NullIfEmpty(Number);
+        issue.Upc = NullIfEmpty(UpcText);
+        issue.ISBN = NullIfEmpty(Isbn);
         issue.Volume = NullIfEmpty(VolumeText);
         issue.Count = ParseInt(CountText);
         issue.Title = NullIfEmpty(Title);
@@ -804,6 +959,11 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
         issue.Notes = NullIfEmpty(Notes);
         issue.Review = NullIfEmpty(Review);
 
+        if (int.TryParse(_pendingVerseDbIssueId, out int verseDbIssueId))
+        {
+            ComicMetadataExternalIdSync.AttachEntityId(context, ComicMetadataEntityKind.Issue, ComicProvider.VerseDB, issueId, verseDbIssueId);
+        }
+
         Paperbunkr.Data.Metadata.Manga.MangaChapterOverrides.SyncAfterEdit(context, issue);
 
         context.SaveChanges();
@@ -843,4 +1003,15 @@ public partial class IssuePropertiesScreenViewModel : ViewModelBase
 
         _goBack();
     }
+}
+
+public sealed record VerseDbIssueCandidate(string Id, string Label, string? CoverUrl, JsonObject? Details);
+
+public sealed class VerseDbIssueFieldReview(string fieldName, string currentValue, string proposedValue, string propertyName, bool isIncluded)
+{
+    public string FieldName { get; } = fieldName;
+    public string CurrentValue { get; } = currentValue;
+    public string ProposedValue { get; } = proposedValue;
+    public string PropertyName { get; } = propertyName;
+    public bool IsIncluded { get; set; } = isIncluded;
 }

@@ -31,7 +31,7 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
     public string[] PresetOptions => IsContinuity
         ? new[] { "Blank", "Publisher Universe", "Alternate Universe" }
         : new[] { "Blank", "Crossover Event", "Limited Series Event" };
-    public string[] ProviderOptions { get; } = new[] { "Metron", "ComicVine" };
+    public string[] ProviderOptions { get; } = new[] { "Metron", "ComicVine", "VerseDB" };
 
     [ObservableProperty] private string _selectedPreset = "Blank";
     [ObservableProperty] private SetupStage _stage = SetupStage.Basics;
@@ -41,6 +41,7 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
     public bool IsReviewStage => Stage == SetupStage.Review;
     public bool IsAlternateUniversePreset => IsContinuity && (SelectedPreset == "Alternate Universe" || IsEdit);
     public bool HasSelectedProvider => _selectedArc is not null;
+    public bool IsVerseDbArcSelected => _selectedArc is not null && string.Equals(ProviderSource, "VerseDB", StringComparison.OrdinalIgnoreCase);
     public ObservableCollection<Paperbunkr.Data.ReadingLists.Sources.ArcSearchResult> ArcResults { get; } = new();
     public ObservableCollection<MetronUniverseInfo> UniverseResults { get; } = new();
     public bool HasUniverseResults => UniverseResults.Count > 0;
@@ -54,13 +55,15 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
     [ObservableProperty] private string _providerQuery = string.Empty;
     [ObservableProperty] private string _providerSource = "Metron";
     [ObservableProperty] private string _providerStatus = string.Empty;
+    [ObservableProperty] private string? _selectedVerseDbArcUrl;
     [ObservableProperty] private string _metronUniverseId = string.Empty;
     [ObservableProperty] private string _metronUniverseQuery = string.Empty;
     partial void OnProviderSourceChanged(string value)
     {
         _selectedArc = null; _selectedArcId = null; _selectedArcDescription = null; _selectedArcCover = null; _selectedComicVineArcId = null;
+        SelectedVerseDbArcUrl = null;
         ProviderIssueMatches.Clear();
-        OnPropertyChanged(nameof(HasSelectedProvider)); OnPropertyChanged(nameof(SelectedProviderName)); OnPropertyChanged(nameof(ProviderIssueSummary));
+        OnPropertyChanged(nameof(HasSelectedProvider)); OnPropertyChanged(nameof(IsVerseDbArcSelected)); OnPropertyChanged(nameof(SelectedProviderName)); OnPropertyChanged(nameof(ProviderIssueSummary));
     }
     partial void OnMetronUniverseIdChanged(string value)
     {
@@ -534,6 +537,30 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         try
         {
             using var context = PaperbunkrDb.CreateContext();
+            if (string.Equals(ProviderSource, "VerseDB", StringComparison.OrdinalIgnoreCase))
+            {
+                var client = VerseDbClient.FromContext(context);
+                if (client is null) { ProviderStatus = "Connect VerseDB in Preferences → Connections to search story arcs."; return; }
+                ProviderStatus = "Searching VerseDB story arcs…";
+                _selectedArc = null; _selectedArcId = null; _selectedArcDescription = null; _selectedArcCover = null; _selectedComicVineArcId = null;
+                ProviderIssueMatches.Clear();
+                var response = await client.SearchStoryArcsAsync(ProviderQuery.Trim(), CancellationToken.None);
+                var arcResults = (response?["data"] as System.Text.Json.Nodes.JsonArray)?.OfType<System.Text.Json.Nodes.JsonObject>() ?? Enumerable.Empty<System.Text.Json.Nodes.JsonObject>();
+                ArcResults.Clear();
+                foreach (var arc in arcResults)
+                {
+                    string id = arc["id"]?.ToString() ?? string.Empty;
+                    string name = arc["name"]?.ToString() ?? arc["title"]?.ToString() ?? "Unnamed story arc";
+                    if (id.Length == 0) continue;
+                    string? deck = arc["description"]?.ToString() ?? arc["summary"]?.ToString();
+                    int count = int.TryParse(arc["issues_count"]?.ToString(), out var parsed) ? parsed : 0;
+                    string? slug = arc["slug"]?.ToString();
+                    string? url = string.IsNullOrWhiteSpace(slug) ? $"https://versedb.com/story-arcs/{Uri.EscapeDataString(id)}" : $"https://versedb.com/story-arcs/{Uri.EscapeDataString(slug)}";
+                    ArcResults.Add(new Paperbunkr.Data.ReadingLists.Sources.ArcSearchResult(id, name, deck, "VerseDB", count, url));
+                }
+                ProviderStatus = ArcResults.Count == 0 ? "No VerseDB story arcs found." : $"{ArcResults.Count} VerseDB results. Select an arc to confirm its identity.";
+                return;
+            }
             var provider = ComicProviderFactory.Parse(ProviderSource);
             var sources = ProviderArcIdentitySource.CreateAvailable(context);
             if (!sources.TryGetValue(provider, out var source))
@@ -695,6 +722,32 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
         try
         {
             using var context = PaperbunkrDb.CreateContext();
+            if (string.Equals(ProviderSource, "VerseDB", StringComparison.OrdinalIgnoreCase))
+            {
+                var client = VerseDbClient.FromContext(context);
+                if (client is null) { ProviderStatus = "Connect VerseDB in Preferences → Connections to load story arc details."; return; }
+                var detail = await client.GetStoryArcAsync(result.Id);
+                var arc = detail?["data"] as System.Text.Json.Nodes.JsonObject ?? detail;
+                if (arc is null) { ProviderStatus = "VerseDB did not return that story arc."; return; }
+                string confirmedId = arc["id"]?.ToString() ?? string.Empty;
+                if (!string.Equals(confirmedId, result.Id, StringComparison.Ordinal))
+                { ProviderStatus = "VerseDB detail identity did not match the selected result; no link was created."; return; }
+                _selectedArc = result; _selectedArcId = confirmedId;
+                string? slug = arc["slug"]?.ToString();
+                SelectedVerseDbArcUrl = string.IsNullOrWhiteSpace(slug) ? result.SourceUrl : $"https://versedb.com/story-arcs/{Uri.EscapeDataString(slug)}";
+                _selectedArcDescription = EventDescriptionText.Overview(arc["description"]?.ToString() ?? arc["summary"]?.ToString() ?? result.Deck);
+                _selectedArcCover = null;
+                _selectedComicVineArcId = null;
+                _selectedArcEntries = null;
+                ProviderIssueMatches.Clear();
+                OnPropertyChanged(nameof(HasSelectedProvider));
+                OnPropertyChanged(nameof(IsVerseDbArcSelected));
+                OnPropertyChanged(nameof(SelectedProviderName));
+                OnPropertyChanged(nameof(ProviderIssueSummary));
+                int issueCount = int.TryParse(arc["issues_count"]?.ToString(), out var count) ? count : result.IssueCount;
+                ProviderStatus = $"Identity confirmed: {result.Name} · {issueCount} reported issues. VerseDB supplies no ordered issue list, so no memberships will be inferred. Data from VerseDB.";
+                return;
+            }
             var provider = ComicProviderFactory.Parse(ProviderSource);
             var sources = ProviderArcIdentitySource.CreateAvailable(context);
             if (!sources.TryGetValue(provider, out var source)) { ProviderStatus = ComicProviderFactory.MissingCredentialsMessage(provider); return; }
@@ -743,6 +796,7 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
             }
             OnPropertyChanged(nameof(ProviderIssueSummary));
             OnPropertyChanged(nameof(HasSelectedProvider));
+            OnPropertyChanged(nameof(IsVerseDbArcSelected));
             OnPropertyChanged(nameof(SelectedProviderName));
             OnPropertyChanged(nameof(ProviderIssueSummary));
             ProviderStatus = $"Preview: {result.Name} · {entries.Issues.Count} source issues. Apply only adds selected exact-ID matches and fills blank Event fields.";
@@ -760,11 +814,16 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
             var row = EventMetadataStore.Query(context).FirstOrDefault(e => e.Id == _editId);
             if (row is not null && _selectedArc is not null && _selectedArcId is not null)
             {
+                bool verseDb = string.Equals(ProviderSource, "VerseDB", StringComparison.OrdinalIgnoreCase);
                 bool metron = string.Equals(ProviderSource, "Metron", StringComparison.OrdinalIgnoreCase);
                 bool identityCollision = metron
                     ? context.StoryEvents.Any(e => e.Id != row.Id && e.MetronArcId == _selectedArcId)
-                    : context.StoryEvents.Any(e => e.Id != row.Id && e.ComicVineArcId == _selectedArcId);
-                bool providerConflict = metron
+                    : verseDb
+                        ? context.StoryEvents.Any(e => e.Id != row.Id && e.VerseDbArcId == _selectedArcId)
+                        : context.StoryEvents.Any(e => e.Id != row.Id && e.ComicVineArcId == _selectedArcId);
+                bool providerConflict = verseDb
+                    ? (!string.IsNullOrWhiteSpace(row.VerseDbArcId) && row.VerseDbArcId != _selectedArcId)
+                    : metron
                     ? (!string.IsNullOrWhiteSpace(row.MetronArcId) && row.MetronArcId != _selectedArcId)
                       || (!string.IsNullOrWhiteSpace(row.ComicVineArcId) && !string.IsNullOrWhiteSpace(_selectedComicVineArcId) && row.ComicVineArcId != _selectedComicVineArcId)
                     : (!string.IsNullOrWhiteSpace(row.ComicVineArcId) && row.ComicVineArcId != _selectedArcId);
@@ -775,7 +834,11 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
                         : "The provider identity conflicts with the Event's saved identity. No changes were applied.";
                     return;
                 }
-                if (metron)
+                if (verseDb)
+                {
+                    row.VerseDbArcId ??= _selectedArcId;
+                }
+                else if (metron)
                 {
                     row.MetronArcId ??= _selectedArcId;
                     row.ComicVineArcId ??= _selectedComicVineArcId;
@@ -810,7 +873,7 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
                 context.SaveChanges();
                 transaction.Commit();
 
-                string? storedId = metron ? row.MetronArcId : row.ComicVineArcId;
+                string? storedId = verseDb ? row.VerseDbArcId : metron ? row.MetronArcId : row.ComicVineArcId;
                 if (_selectedArcEntries is { } arcList && arcList.ArcId == _selectedArcId && storedId == _selectedArcId)
                 {
                     try
@@ -830,25 +893,26 @@ public partial class NewEventOrContinuityViewModel : ViewModelBase
             var row = context.Continuities.FirstOrDefault(c => c.Id == _editId);
             if (row is not null)
             {
+                using var transaction = context.Database.BeginTransaction();
                 if (_selectedUniverse is not null)
                 {
-                    if (context.Continuities.Any(c => c.Id != row.Id && c.MetronId == _selectedUniverse.Id.ToString()))
+                    string metronId = _selectedUniverse.Id.ToString(CultureInfo.InvariantCulture);
+                    int? linkedContinuityId = ContinuityProviderIdentity.FindContinuityId(context, ComicProvider.Metron, metronId);
+                    if (linkedContinuityId is int existingId && existingId != row.Id)
                     {
                         ProviderStatus = "That Metron universe is already linked to another continuity. No changes were applied.";
                         return;
                     }
-                    if (!string.IsNullOrWhiteSpace(row.MetronId) && row.MetronId != _selectedUniverse.Id.ToString())
+                    if (!ContinuityProviderIdentity.TryAttach(context, row, ComicProvider.Metron, metronId))
                     {
                         ProviderStatus = "The Metron universe conflicts with this continuity's saved identity. No changes were applied.";
                         return;
                     }
-                    row.MetronId ??= _selectedUniverse.Id.ToString();
                     row.Designation ??= _selectedUniverse.Designation;
                     row.Publisher ??= _selectedUniverse.Publisher;
                 }
                 row.Designation ??= string.IsNullOrWhiteSpace(Designation) ? null : Designation.Trim();
                 row.UpdatedAt = now;
-                using var transaction = context.Database.BeginTransaction();
                 foreach (var seriesId in ProviderSeriesMatches.Where(m => m.IsSelected && m.CanAdd).Select(m => m.LocalSeriesId!.Value).Distinct())
                     ContinuityResolver.AddSeriesToContinuity(context, seriesId, row.Id);
                 context.SaveChanges();

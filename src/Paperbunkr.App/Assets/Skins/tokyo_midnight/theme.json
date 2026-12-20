@@ -3,6 +3,11 @@
   "id": "paperbunkr.tokyo_midnight",
   "name": "Tokyo Midnight",
   "base": {
+    "icons": {
+      "navigation.insights": "symbol:DataTrending",
+      "navigation.smart": "symbol:Wand",
+      "navigation.wanted": "symbol:FolderSearch"
+    },
     "palette": {
       "accent": "#FF5FA2",
       "success": "#3DDBA4",
@@ -91,6 +96,9 @@
       },
       "progress": {
         "form": "segmented"
+      },
+      "splash": {
+        "effect": "tokyo-neon"
       }
     }
   },

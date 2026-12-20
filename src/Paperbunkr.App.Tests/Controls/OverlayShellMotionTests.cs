@@ -76,7 +76,7 @@ public class OverlayShellMotionTests
             shell.IsOpen = true;
 
             Assert.True(shell.IsVisible);
-            Assert.True(shell.Classes.Contains("open"));
+            Assert.Contains("open", shell.Classes);
             Assert.True(shell.IsHitTestVisible);
             window.Close();
         }));
@@ -123,7 +123,7 @@ public class OverlayShellMotionTests
             ElapseExits();
 
             Assert.True(shell.IsVisible);
-            Assert.True(shell.Classes.Contains("open"));
+            Assert.Contains("open", shell.Classes);
             Assert.False(shell.IsClosing);
             Assert.True(shell.IsHitTestVisible);
             window.Close();

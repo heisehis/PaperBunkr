@@ -249,7 +249,7 @@ public class DetailScreenViewModelTests : IDisposable
         Assert.Equal(Symbol.Play, vm.Actions[0].Icon);
         Assert.Equal(Symbol.Edit, vm.Actions[1].Icon);
         Assert.Equal(Symbol.Image, vm.Actions[2].Icon);
-        vm.Actions[0].Command.Execute(null);
+        vm.Actions[0].Command!.Execute(null);
         Assert.Equal(_issueId, readerTarget);
 
         vm.Tabs.ToggleIssueSelection(vm.Tabs.Issues.Single(), isShiftHeld: false);

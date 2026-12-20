@@ -20,6 +20,48 @@
         <Style Selector="Button.menuRow">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
+        <Style Selector="Border.booksDropdown">
+            <Setter Property="Background" Value="{DynamicResource PbSurface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+        </Style>
+        <Style Selector="Button.viewChoice">
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadius}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextMutedBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.viewChoice:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        </Style>
+        <Style Selector="Button.viewChoice.active">
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
+        <Style Selector="Button.viewLayout">
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PbRadiusLg}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface1Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PbBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource PbTextBrush}" />
+        </Style>
+        <Style Selector="Button.viewLayout:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbControlBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbSurface3Brush}" />
+        </Style>
+        <Style Selector="Button.viewLayout.active">
+            <Setter Property="BorderBrush" Value="{DynamicResource PbAccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PbAccentSoftBrush}" />
+        </Style>
         <Style Selector="Button.alphaLetter">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Background" Value="Transparent" />
@@ -48,9 +90,35 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
+        <Style Selector="Border.leafLeft, Border.leafRight">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource PbMotionHoverMove}" Easing="{StaticResource PbMotionSpring}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.leafLeft">
+            <Setter Property="RenderTransform" Value="skewY(2deg)" />
+        </Style>
+        <Style Selector="Border.leafRight">
+            <Setter Property="RenderTransform" Value="skewY(-2deg)" />
+        </Style>
+        <Style Selector="Button.openBook:pointerover Border.leafLeft">
+            <Setter Property="RenderTransform" Value="skewY(0.5deg)" />
+        </Style>
+        <Style Selector="Button.openBook:pointerover Border.leafRight">
+            <Setter Property="RenderTransform" Value="skewY(-0.5deg)" />
+        </Style>
+        <Style Selector=":is(UserControl).narrow Border.leafRight">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector=":is(UserControl).narrow TextBlock.toolLabel">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <Style Selector="TextBox#BooksSearchInput"><Setter Property="Width" Value="232" /></Style>
+        <Style Selector=":is(UserControl).narrow Button.commandHint"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector=":is(UserControl).narrow TextBlock.headerSummary"><Setter Property="IsVisible" Value="False" /></Style>
+        <Style Selector=":is(UserControl).narrow TextBox#BooksSearchInput"><Setter Property="Width" Value="120" /></Style>
         <Style Selector=":is(UserControl).compact Border.nightstand">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -60,6 +128,8 @@
         <DataTemplate x:Key="BookCardTemplate" x:DataType="models:BookCardSample">
             <books:BookCoverCard KeyDown="OnCardKeyDown"
                                  ClickCommand="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).CardClickCommand}"
+                                 PreviewCommand="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).ShowBookPreviewCommand}"
+                                 ReadCommand="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).ReadBookCommand}"
                                  SelectCommand="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).ToggleBookSelectionCheckboxCommand}"
                                  ForceSelectionVisible="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).HasSelection}" />
         </DataTemplate>
@@ -71,13 +141,37 @@
                     CommandParameter="{Binding}" KeyDown="OnCardKeyDown"
                     AutomationProperties.AutomationId="BookSpine" AutomationProperties.Name="{Binding Title}">
                 <ToolTip.Tip>
-                    <StackPanel MaxWidth="260">
+                    <StackPanel MaxWidth="260" Spacing="8">
+                        <Border Width="112" Height="168" HorizontalAlignment="Left" CornerRadius="{DynamicResource PbRadiusSm}"
+                                ClipToBounds="True" IsVisible="{Binding CoverImage, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                            <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                        </Border>
                         <TextBlock Text="{Binding Title}" Classes="pbTextBody bookTitle" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Author}" Classes="pbTextCaption" IsVisible="{Binding Author, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Text="{Binding StatusCaption}" Classes="pbTextCaption" IsVisible="{Binding HasStatusCaption}" />
                     </StackPanel>
                 </ToolTip.Tip>
                 <views:SpineTile />
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ShelfChipTemplate" x:DataType="models:BookShelfRow">
+            <Button Classes="secondary" Classes.active="{Binding IsActive}" AutomationProperties.Name="{Binding Name}"
+                    Command="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).SelectShelfCommand}" CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ItemsControl Classes="fan" ItemsSource="{Binding Fan}" IsVisible="{Binding HasFan}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:BookCardSample">
+                                <Border Width="12" Height="18" Margin="0,0,-4,0" CornerRadius="2" ClipToBounds="True" Background="{Binding CoverBrush}">
+                                    <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    <Border Classes="countPill" VerticalAlignment="Center"><TextBlock Text="{Binding Count}" /></Border>
+                </StackPanel>
             </Button>
         </DataTemplate>
 
@@ -102,50 +196,15 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
 
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="24,20,24,0">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="24,20,24,0">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                 <TextBlock Text="Books" Classes="pbTextHeading" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding HeaderSummary}" Classes="pbTextCaption" VerticalAlignment="Center" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding HeaderSummary}" Classes="pbTextCaption headerSummary" VerticalAlignment="Center" Margin="0,4,0,0" />
             </StackPanel>
-            <TextBox Grid.Column="2" Classes="searchBox" Width="260" Text="{Binding SearchQuery}" PlaceholderText="Search title, author, series…"
-                     AutomationProperties.AutomationId="BooksSearchBox" AutomationProperties.Name="Search books" />
-            <Button Grid.Column="3" x:Name="AddBooksButton" Classes="secondary" Classes.open="{Binding IsAddMenuOpen}"
-                    Command="{Binding ToggleAddMenuCommand}" AutomationProperties.AutomationId="BooksAddButton">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeSm}" />
-                    <TextBlock Text="Add books" VerticalAlignment="Center" />
-                    <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
-                </StackPanel>
-            </Button>
-            <Popup Grid.Column="3" PlacementTarget="{Binding #AddBooksButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
-                   IsOpen="{Binding IsAddMenuOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="1">
-                        <Button Classes="menuRow" Command="{Binding ScanBooksCommand}" IsEnabled="{Binding !IsBookFolderOperationRunning}"
-                                AutomationProperties.AutomationId="BooksScanFoldersButton" AutomationProperties.Name="Scan books">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <fi:SymbolIcon Symbol="FolderSearch" FontSize="{StaticResource PbIconSizeSm}" />
-                                <TextBlock Text="Scan book folders now" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="menuRow" Content="Manage folders…" Command="{Binding ManageFoldersCommand}"
-                                AutomationProperties.AutomationId="BooksAddMenu_Folders" />
-                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
-                        <Button Classes="menuRow" Content="Import from Calibre…" Command="{Binding ImportFromCalibreCommand}"
-                                AutomationProperties.AutomationId="BooksAddMenu_Calibre" />
-                        <Button Classes="menuRow" Content="Browse catalogs…" Command="{Binding BrowseCatalogsCommand}"
-                                AutomationProperties.AutomationId="BooksAddMenu_Catalogs" />
-                    </StackPanel>
-                </ScrollViewer></Border>
-            </Popup>
-        </Grid>
-
-        <Panel Grid.Row="1" Margin="24,8,24,0" MinHeight="44">
-            <Border BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding !HasSelection}">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="20" VerticalAlignment="Bottom">
+            <ScrollViewer Grid.Column="1" Margin="-8" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="8">
                         <Button Classes="tab" Classes.active="{Binding StatusTabs[0].IsActive}" Command="{Binding SetStatusTabCommand}"
                                 CommandParameter="{x:Static entities:BooksStatusTab.All}" AutomationProperties.AutomationId="BooksTab_All">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding StatusTabs[0].Label}" /><Border Classes="countPill"><TextBlock Text="{Binding StatusTabs[0].Count}" /></Border></StackPanel>
@@ -171,75 +230,57 @@
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding StatusTabs[5].Label}" /><Border Classes="countPill"><TextBlock Text="{Binding StatusTabs[5].Count}" /></Border></StackPanel>
                         </Button>
                     </StackPanel>
-
-                    <Border Grid.Column="1" Classes="pbChip" VerticalAlignment="Center" IsVisible="{Binding HasAuthorFilter}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{Binding AuthorFilterLabel}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding AuthorSummary}" Classes="pbTextCaption" VerticalAlignment="Center" />
-                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding AuthorFinishedFraction}" Width="56" Height="4" VerticalAlignment="Center" />
-                            <Button Classes="iconButton sm" Command="{Binding ClearAuthorFilterCommand}" AutomationProperties.Name="Clear author filter"
-                                    AutomationProperties.AutomationId="BooksClearAuthorFilter">
-                                <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <Button x:Name="ShelvesButton" Classes="ghost" Classes.open="{Binding IsShelvesOpen}"
-                                Command="{Binding ToggleShelvesCommand}" AutomationProperties.AutomationId="BooksShelvesButton"
-                                AutomationProperties.Name="{Binding ShelfButtonLabel}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="Library" FontSize="{StaticResource PbIconSizeSm}" />
-                                <TextBlock Classes="toolLabel" Text="{Binding ShelfButtonLabel}" VerticalAlignment="Center" />
-                                <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
+            </ScrollViewer>
+            <Button Grid.Column="3" x:Name="WorkspaceButton" Classes="secondary" Classes.open="{Binding IsWorkspaceOpen}"
+                                Command="{Binding ToggleWorkspaceCommand}" ToolTip.Tip="{Binding ActiveWorkspaceLabel, StringFormat='Saved view: {0}'}"
+                                AutomationProperties.AutomationId="BooksWorkspaceButton" AutomationProperties.Name="Saved views and list layouts">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="Options" /><TextBlock Text="View" /></StackPanel>
+                        </Button>
+            <TextBox x:Name="BooksSearchInput" Grid.Column="2" Classes="searchBox" Text="{Binding SearchQuery}" PlaceholderText="Search books"
+                     AutomationProperties.AutomationId="BooksSearchBox" AutomationProperties.Name="Search books">
+                <TextBox.InnerRightContent>
+                    <Button Classes="ghost sm commandHint" Focusable="False" Content="Ctrl K" VerticalAlignment="Center" Command="{Binding OpenCommandBoxCommand}"
+                            ToolTip.Tip="Open the command box" AutomationProperties.Name="Open the command box"
+                            AutomationProperties.AutomationId="BooksCommandBoxButton" />
+                </TextBox.InnerRightContent>
+            </TextBox>
+            <Button Grid.Column="4" x:Name="AddBooksButton" Classes="secondary" Classes.open="{Binding IsAddMenuOpen}"
+                    Command="{Binding ToggleAddMenuCommand}" AutomationProperties.AutomationId="BooksAddButton">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <fi:SymbolIcon Symbol="Add" FontSize="{StaticResource PbIconSizeSm}" />
+                    <TextBlock Text="Add books" VerticalAlignment="Center" />
+                    <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
+                </StackPanel>
+            </Button>
+            <Popup Grid.Column="4" PlacementTarget="{Binding #AddBooksButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+                   IsOpen="{Binding IsAddMenuOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
+                <Border Classes="dropdown booksDropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1">
+                        <Button Classes="menuRow" Command="{Binding ScanBooksCommand}" IsEnabled="{Binding !IsBookFolderOperationRunning}"
+                                AutomationProperties.AutomationId="BooksScanFoldersButton" AutomationProperties.Name="Scan books">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <fi:SymbolIcon Symbol="FolderSearch" FontSize="{StaticResource PbIconSizeSm}" />
+                                <TextBlock Text="Scan book folders now" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="iconButton" Command="{Binding ClearShelfCommand}" IsVisible="{Binding HasActiveShelf}"
-                                AutomationProperties.Name="Clear shelf" AutomationProperties.AutomationId="BooksClearShelf">
-                            <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
-                        </Button>
-                        <Button x:Name="GroupButton" Classes="ghost" Classes.open="{Binding IsGroupOpen}"
-                                Command="{Binding ToggleGroupCommand}" AutomationProperties.AutomationId="BooksGroupButton"
-                                AutomationProperties.Name="{Binding GroupButtonLabel}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="TextBulletList" FontSize="{StaticResource PbIconSizeSm}" />
-                                <TextBlock Classes="toolLabel" Text="{Binding GroupButtonLabel}" VerticalAlignment="Center" />
-                                <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="SortButton" Classes="ghost" Classes.open="{Binding IsSortOpen}"
-                                Command="{Binding ToggleSortCommand}" AutomationProperties.AutomationId="BooksSortButton"
-                                AutomationProperties.Name="{Binding SortButtonLabel}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <fi:SymbolIcon Symbol="ArrowSort" FontSize="{StaticResource PbIconSizeSm}" />
-                                <TextBlock Classes="toolLabel" Text="{Binding SortButtonLabel}" VerticalAlignment="Center" />
-                                <fi:SymbolIcon Symbol="ChevronDown" FontSize="{StaticResource PbIconSizeXs}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="WorkspaceButton" Classes="iconButton" Classes.open="{Binding IsWorkspaceOpen}"
-                                Command="{Binding ToggleWorkspaceCommand}" ToolTip.Tip="{Binding ActiveWorkspaceLabel, StringFormat='Workspace: {0}'}"
-                                AutomationProperties.AutomationId="BooksWorkspaceButton" AutomationProperties.Name="Workspaces and list layouts">
-                            <fi:SymbolIcon Symbol="Options" />
-                        </Button>
-                        <Border Classes="segGroup" VerticalAlignment="Center" Margin="4,0,0,0">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <Button Classes="segItem" Classes.on="{Binding IsGridView}" ToolTip.Tip="Covers"
-                                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:BooksViewMode.Grid}"
-                                        AutomationProperties.AutomationId="BooksViewSwitch_Grid" AutomationProperties.Name="Covers view">
-                                    <fi:SymbolIcon Symbol="Grid" />
-                                </Button>
-                                <Button Classes="segItem" Classes.on="{Binding IsBookshelfView}" ToolTip.Tip="Bookshelf"
-                                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static entities:BooksViewMode.Bookshelf}"
-                                        AutomationProperties.AutomationId="BooksViewSwitch_Bookshelf" AutomationProperties.Name="Bookshelf view">
-                                    <fi:SymbolIcon Symbol="Library" />
-                                </Button>
-                            </StackPanel>
-                        </Border>
+                        <Button Classes="menuRow" Content="Manage folders…" Command="{Binding ManageFoldersCommand}"
+                                AutomationProperties.AutomationId="BooksAddMenu_Folders" />
+                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
+                        <Button Classes="menuRow" Content="Import from Calibre…" Command="{Binding ImportFromCalibreCommand}"
+                                AutomationProperties.AutomationId="BooksAddMenu_Calibre" />
+                        <Button Classes="menuRow" Content="Browse catalogs…" Command="{Binding BrowseCatalogsCommand}"
+                                AutomationProperties.AutomationId="BooksAddMenu_Catalogs" />
                     </StackPanel>
-                </Grid>
-            </Border>
+                </ScrollViewer></Border>
+            </Popup>
+            <Button Grid.Column="5" Classes="iconButton" Command="{Binding ToggleBookPreviewCommand}"
+                    AutomationProperties.Name="Toggle book details panel" ToolTip.Tip="Details panel · Ctrl+B">
+                <fi:SymbolIcon Symbol="PanelRight" />
+            </Button>
+        </Grid>
 
-            <Border IsVisible="{Binding HasSelection}" Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}"
+        <Panel Grid.Row="1" Margin="24,0,24,0">
+            <Border IsVisible="{Binding HasSelection}" MinHeight="44" Background="{DynamicResource PbAccentSoftBrush}" CornerRadius="{DynamicResource PbRadius}"
                     BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="0,0,0,1" Padding="12,0">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -253,7 +294,7 @@
                         </Button>
                         <Popup PlacementTarget="{Binding #SelectionStatusButton}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
                                IsOpen="{Binding IsSelectionStatusOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                            <Border Classes="dropdown" Width="180"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <Border Classes="dropdown booksDropdown" Width="180"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <StackPanel Spacing="1">
                                     <Button Classes="menuRow" Content="Reading" Command="{Binding SetSelectionStatusCommand}" CommandParameter="{x:Static entities:BookReadingStatus.Reading}" />
                                     <Button Classes="menuRow" Content="Want to read" Command="{Binding SetSelectionStatusCommand}" CommandParameter="{x:Static entities:BookReadingStatus.WantToRead}" />
@@ -295,9 +336,65 @@
 
             <Popup PlacementTarget="{Binding #WorkspaceButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
                    IsOpen="{Binding IsWorkspaceOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Width="270"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="pbTextOverline" Text="WORKSPACES" Margin="12,4,12,4" />
+                <Border Classes="dropdown booksDropdown" Width="360" MaxHeight="600"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="1" Classes="viewPanel">
+                        <TextBlock Classes="pbTextOverline" Text="LAYOUT" Margin="12,4,12,4" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="8,0,8,4">
+                            <Button Grid.Column="0" Classes="viewLayout" Classes.active="{Binding IsGridView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:BooksViewMode.Grid}" AutomationProperties.AutomationId="BooksViewSwitch_Grid" AutomationProperties.Name="Covers view">
+                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                                        <Border Width="15" Height="22" CornerRadius="2" Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="15" Height="22" CornerRadius="2" Background="{DynamicResource PbSurfaceRaisedBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="15" Height="22" CornerRadius="2" Background="{DynamicResource PbSurfaceRaisedBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                    </StackPanel>
+                                    <TextBlock Text="Covers" Classes="pbTextBody" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Classes="viewLayout" Classes.active="{Binding IsBookshelfView}" Command="{Binding SetViewModeCommand}"
+                                    CommandParameter="{x:Static entities:BooksViewMode.Bookshelf}" AutomationProperties.AutomationId="BooksViewSwitch_Bookshelf" AutomationProperties.Name="Bookshelf view">
+                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                                        <Border Width="8" Height="19" CornerRadius="2" Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="8" Height="25" CornerRadius="2" Background="{DynamicResource PbSurfaceRaisedBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="8" Height="21" CornerRadius="2" Background="{DynamicResource PbSurfaceRaisedBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="8" Height="24" CornerRadius="2" Background="{DynamicResource PbAccentSoftBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                        <Border Width="8" Height="17" CornerRadius="2" Background="{DynamicResource PbSurfaceRaisedBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" />
+                                    </StackPanel>
+                                    <TextBlock Text="Bookshelf" Classes="pbTextBody" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="pbTextOverline" Text="GROUP BY" Margin="12,10,12,2" />
+                        <WrapPanel Margin="6,0,6,2">
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.None}}" Content="None" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.None}" AutomationProperties.AutomationId="BooksGroupOption_None" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Series}}" Content="Series" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Series}" AutomationProperties.AutomationId="BooksGroupOption_Series" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Author}}" Content="Author" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Author}" AutomationProperties.AutomationId="BooksGroupOption_Author" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Status}}" Content="Status" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Status}" AutomationProperties.AutomationId="BooksGroupOption_Status" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Publisher}}" Content="Publisher" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Publisher}" AutomationProperties.AutomationId="BooksGroupOption_Publisher" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Language}}" Content="Language" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Language}" AutomationProperties.AutomationId="BooksGroupOption_Language" />
+                        <Button Classes="viewChoice" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Genre}}" Content="Genre" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Genre}" AutomationProperties.AutomationId="BooksGroupOption_Genre" />
+                        </WrapPanel>
+                        <TextBlock Classes="pbTextOverline" Text="SORT BY" Margin="12,10,12,2" />
+                        <WrapPanel Margin="6,0,6,2">
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Title}}" Content="Title" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Title}" AutomationProperties.AutomationId="BooksSortOption_Title" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Author}}" Content="Author" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Author}" AutomationProperties.AutomationId="BooksSortOption_Author" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.RecentlyAdded}}" Content="Recently added" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.RecentlyAdded}" AutomationProperties.AutomationId="BooksSortOption_RecentlyAdded" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.LastOpened}}" Content="Last opened" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.LastOpened}" AutomationProperties.AutomationId="BooksSortOption_LastOpened" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Rating}}" Content="Rating" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Rating}" AutomationProperties.AutomationId="BooksSortOption_Rating" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Progress}}" Content="Progress" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Progress}" AutomationProperties.AutomationId="BooksSortOption_Progress" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Publisher}}" Content="Publisher" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Publisher}" AutomationProperties.AutomationId="BooksSortOption_Publisher" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Published}}" Content="Published" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Published}" AutomationProperties.AutomationId="BooksSortOption_Published" />
+                        <Button Classes="viewChoice" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.SeriesOrder}}" Content="Series order" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.SeriesOrder}" AutomationProperties.AutomationId="BooksSortOption_SeriesOrder" />
+                        </WrapPanel>
+                        <Border Classes="segGroup" Margin="8,2,8,4">
+                            <Grid ColumnDefinitions="*,*">
+                                <Button Grid.Column="0" Classes="segItem" Classes.on="{Binding SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Ascending}}" Command="{Binding ToggleSortDirectionCommand}" AutomationProperties.AutomationId="BooksSortAscending"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="ArrowUp" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Ascending" /></StackPanel></Button>
+                                <Button Grid.Column="1" Classes="segItem" Classes.on="{Binding SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Descending}}" Command="{Binding ToggleSortDirectionCommand}" AutomationProperties.AutomationId="BooksSortDescending"><StackPanel Orientation="Horizontal" Spacing="6"><fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Descending" /></StackPanel></Button>
+                            </Grid>
+                        </Border>
+                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
+                        <TextBlock Classes="pbTextOverline" Text="SAVED VIEWS" Margin="12,4,12,4" />
                         <ItemsControl ItemsSource="{Binding Workspaces}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:WorkspaceRow">
@@ -352,122 +449,63 @@
                 </ScrollViewer></Border>
             </Popup>
 
-            <Popup PlacementTarget="{Binding #GroupButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
-                   IsOpen="{Binding IsGroupOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Width="180"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="1">
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.None}}"
-                                Content="None" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.None}" AutomationProperties.AutomationId="BooksGroupOption_None" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Series}}"
-                                Content="Series" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Series}" AutomationProperties.AutomationId="BooksGroupOption_Series" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Author}}"
-                                Content="Author" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Author}" AutomationProperties.AutomationId="BooksGroupOption_Author" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Status}}"
-                                Content="Status" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Status}" AutomationProperties.AutomationId="BooksGroupOption_Status" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Publisher}}"
-                                Content="Publisher" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Publisher}" AutomationProperties.AutomationId="BooksGroupOption_Publisher" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Language}}"
-                                Content="Language" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Language}" AutomationProperties.AutomationId="BooksGroupOption_Language" />
-                        <Button Classes="menuRow" Classes.active="{Binding GroupField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksGroupField.Genre}}"
-                                Content="Genre" Command="{Binding SetGroupFieldCommand}" CommandParameter="{x:Static entities:BooksGroupField.Genre}" AutomationProperties.AutomationId="BooksGroupOption_Genre" />
-                    </StackPanel>
-                </ScrollViewer></Border>
-            </Popup>
-
-            <Popup PlacementTarget="{Binding #SortButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
-                   IsOpen="{Binding IsSortOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Width="190"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="1">
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Title}}"
-                                Content="Title" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Title}" AutomationProperties.AutomationId="BooksSortOption_Title" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Author}}"
-                                Content="Author" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Author}" AutomationProperties.AutomationId="BooksSortOption_Author" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.RecentlyAdded}}"
-                                Content="Recently added" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.RecentlyAdded}" AutomationProperties.AutomationId="BooksSortOption_RecentlyAdded" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.LastOpened}}"
-                                Content="Last opened" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.LastOpened}" AutomationProperties.AutomationId="BooksSortOption_LastOpened" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Rating}}"
-                                Content="Rating" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Rating}" AutomationProperties.AutomationId="BooksSortOption_Rating" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Progress}}"
-                                Content="Progress" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Progress}" AutomationProperties.AutomationId="BooksSortOption_Progress" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Publisher}}"
-                                Content="Publisher" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Publisher}" AutomationProperties.AutomationId="BooksSortOption_Publisher" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.Published}}"
-                                Content="Published" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.Published}" AutomationProperties.AutomationId="BooksSortOption_Published" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortField, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:BooksSortField.SeriesOrder}}"
-                                Content="Series order" Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static entities:BooksSortField.SeriesOrder}" AutomationProperties.AutomationId="BooksSortOption_SeriesOrder" />
-                        <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,8" />
-                        <Button Classes="menuRow" Classes.active="{Binding SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Ascending}}"
-                                Command="{Binding ToggleSortDirectionCommand}" AutomationProperties.AutomationId="BooksSortAscending">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="ArrowUp" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Ascending" /></StackPanel>
-                        </Button>
-                        <Button Classes="menuRow" Classes.active="{Binding SortDirection, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static entities:SortDirection.Descending}}"
-                                Command="{Binding ToggleSortDirectionCommand}" AutomationProperties.AutomationId="BooksSortDescending">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><fi:SymbolIcon Symbol="ArrowDown" FontSize="{StaticResource PbIconSizeXs}" /><TextBlock Text="Descending" /></StackPanel>
-                        </Button>
-                    </StackPanel>
-                </ScrollViewer></Border>
-            </Popup>
-
-            <Popup PlacementTarget="{Binding #ShelvesButton}" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
-                   IsOpen="{Binding IsShelvesOpen}" IsLightDismissEnabled="True" controls:PopupFit.ToWindow="True">
-                <Border Classes="dropdown" Width="240"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="1">
-                        <ItemsControl ItemsSource="{Binding BuiltInShelves}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:BookShelfRow">
-                                    <Button Classes="menuRow" Classes.active="{Binding IsActive}" Content="{Binding Name}"
-                                            Command="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).SelectShelfCommand}"
-                                            CommandParameter="{Binding}" AutomationProperties.AutomationId="{Binding Name, StringFormat='BooksShelf_{0}'}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <StackPanel IsVisible="{Binding HasSmartShelves}">
-                            <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
-                            <TextBlock Classes="pbTextOverline" Text="SMART SHELVES" Margin="12,4,12,4" />
-                            <ItemsControl ItemsSource="{Binding SmartShelves}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:BookShelfRow">
-                                        <Button Classes="menuRow" Classes.active="{Binding IsActive}" Content="{Binding Name}"
-                                                Command="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).SelectShelfCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding HasCollectionShelves}">
-                            <Border Height="1" Background="{DynamicResource PbBorderBrush}" Margin="0,4" />
-                            <TextBlock Classes="pbTextOverline" Text="COLLECTIONS" Margin="12,4,12,4" />
-                            <ItemsControl ItemsSource="{Binding CollectionShelves}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:BookShelfRow">
-                                        <Button Classes="menuRow" Classes.active="{Binding IsActive}" Content="{Binding Name}"
-                                                Command="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).SelectShelfCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer></Border>
-            </Popup>
         </Panel>
 
-        <ScrollViewer Grid.Row="2" x:Name="ContentScroller">
+        <ScrollViewer Grid.Row="2" Margin="16,4,16,-8" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8">
+                <Border Classes="pbChip" VerticalAlignment="Center" IsVisible="{Binding HasAuthorFilter}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding AuthorFilterLabel}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AuthorSummary}" Classes="pbTextCaption" VerticalAlignment="Center" />
+                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding AuthorFinishedFraction}" Width="56" Height="4" VerticalAlignment="Center" />
+                            <Button Classes="iconButton sm" Command="{Binding ClearAuthorFilterCommand}" AutomationProperties.Name="Clear author filter"
+                                    AutomationProperties.AutomationId="BooksClearAuthorFilter">
+                                <fi:SymbolIcon Symbol="Dismiss" FontSize="{StaticResource PbIconSizeXs}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                <ItemsControl ItemsSource="{Binding BuiltInShelves}" ItemTemplate="{StaticResource ShelfChipTemplate}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding SmartShelves}" ItemTemplate="{StaticResource ShelfChipTemplate}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding CollectionShelves}" ItemTemplate="{StaticResource ShelfChipTemplate}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+        <ScrollViewer Grid.Column="0" x:Name="ContentScroller">
             <StackPanel Margin="24,20,24,40" Spacing="24">
 
                 <Grid IsVisible="{Binding ShowSpread}" ColumnDefinitions="*,Auto" ColumnSpacing="24">
                     <books:CoverWash Grid.Column="0" CoverKey="{Binding Spread.Card.CoverKey}" CornerRadius="{DynamicResource PbRadiusLg}"
                                      BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" Padding="20">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
-                            <Button Grid.Column="0" Classes="plainHit" VerticalAlignment="Top" Command="{Binding OpenSpreadBookCommand}"
+                            <Button Grid.Column="0" Classes="plainHit openBook" VerticalAlignment="Top" Command="{Binding OpenSpreadBookCommand}"
                                     AutomationProperties.AutomationId="BooksSpreadCover" AutomationProperties.Name="{Binding Spread.Card.Title, StringFormat='Open {0}'}">
-                                <Border Width="120" Height="180" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
-                                        Background="{Binding Spread.Card.CoverBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
-                                        controls:SharedElement.Key="{Binding Spread.Card.BookId, StringFormat='book-cover:{0}'}"
-                                        controls:SharedElement.ImageSource="{Binding Spread.Card.CoverImage}">
-                                    <Image Source="{Binding Spread.Card.CoverImage}" Stretch="UniformToFill" />
-                                </Border>
+                                <Grid ColumnDefinitions="Auto,Auto">
+                                    <Border Grid.Column="0" Classes="leafLeft" Width="132" Height="196" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True"
+                                            Background="{Binding Spread.Card.CoverBrush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1"
+                                            controls:SharedElement.Key="{Binding Spread.Card.BookId, StringFormat='book-cover:{0}'}"
+                                            controls:SharedElement.ImageSource="{Binding Spread.Card.CoverImage}">
+                                        <Image Source="{Binding Spread.Card.CoverImage}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <Border Grid.Column="1" Classes="leafRight" Width="148" Height="196" CornerRadius="{DynamicResource PbRadiusSm}"
+                                            Background="{Binding Source={x:Static entities:BookTheme.Sepia}, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}">
+                                        <Panel>
+                                            <Border Width="16" HorizontalAlignment="Left" Background="{DynamicResource PbCoverShadeBrush}" Opacity="0.18" />
+                                            <TextBlock Margin="16,16,32,16" Classes="bookTitle" FontSize="11" LineHeight="16" FontWeight="Normal"
+                                                       TextWrapping="Wrap" TextTrimming="WordEllipsis" MaxLines="10"
+                                                       Foreground="{Binding Source={x:Static entities:BookTheme.Sepia}, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}"
+                                                       Text="{Binding Spread.PageText}" />
+                                            <Border Classes="stageRibbon" Width="8" Height="112" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,16,0"
+                                                    Background="{DynamicResource PbAccentBrush}" IsVisible="{Binding Spread.IsNowReading}" />
+                                        </Panel>
+                                    </Border>
+                                </Grid>
                             </Button>
                             <DockPanel Grid.Column="1" MinHeight="180">
                                 <StackPanel DockPanel.Dock="Top" Spacing="4">
@@ -481,10 +519,6 @@
                                     <TextBlock Classes="pbTextMeta" Text="{Binding Spread.MetaLine}" VerticalAlignment="Center"
                                                IsVisible="{Binding Spread.HasMetaLine}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Margin="0,12,0,0" Padding="12,0,0,0" BorderBrush="{DynamicResource PbAccentBrush}" BorderThickness="2,0,0,0"
-                                        VerticalAlignment="Top" IsVisible="{Binding Spread.HasQuote}">
-                                    <TextBlock Classes="bookQuote" Text="{Binding Spread.Quote, StringFormat='“{0}”'}" MaxLines="3" TextTrimming="WordEllipsis" />
-                                </Border>
                             </DockPanel>
                         </Grid>
                     </books:CoverWash>
@@ -541,8 +575,7 @@
 
                     <Grid IsVisible="{Binding IsShelfUngrouped}">
                         <views:ShelfBoards />
-                        <ItemsControl x:Name="FlatShelf" ItemsSource="{Binding Books}" ItemTemplate="{StaticResource BookSpineTemplate}"
-                                      controls:EntranceAnimation.Enabled="{Binding PlayEntranceAnimation}">
+                        <ItemsControl x:Name="FlatShelf" ItemsSource="{Binding Books}" ItemTemplate="{StaticResource BookSpineTemplate}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><controls:VirtualizingVariableWrapPanel UseSpineWidths="True" ItemHeight="236" ItemSpacing="3" LineSpacing="0" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -556,8 +589,7 @@
                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource GroupHeaderTemplate}" />
                                     <Grid>
                                         <views:ShelfBoards />
-                                        <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource BookSpineTemplate}"
-                                                      controls:EntranceAnimation.Enabled="{Binding $parent[UserControl].((vm:BooksScreenViewModel)DataContext).PlayEntranceAnimation}">
+                                        <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource BookSpineTemplate}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate><controls:VirtualizingVariableWrapPanel UseSpineWidths="True" ItemHeight="236" ItemSpacing="3" LineSpacing="0" /></ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
@@ -587,7 +619,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border x:Name="PinnedGroupHeader" Grid.Row="2" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top"
+        <Border x:Name="PinnedGroupHeader" Grid.Column="0" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top"
                 Background="{DynamicResource PbSurface1Brush}" BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="0,0,0,1"
                 Padding="24,8">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -596,7 +628,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" IsVisible="{Binding ShowAlphabetIndex}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+        <Border Grid.Column="0" IsVisible="{Binding ShowAlphabetIndex}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
                 Background="{DynamicResource PbChromeBrush}" BorderBrush="{DynamicResource PbBorderBrush}"
                 BorderThickness="1" CornerRadius="{DynamicResource PbRadius}" Padding="4,8">
             <ItemsControl x:Name="AlphabetRail" ItemsSource="{Binding AlphabetIndex}">
@@ -612,5 +644,43 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </Border>
+        <Border Grid.Column="1" Width="300" IsVisible="{Binding IsPreviewOpen}" Background="{DynamicResource PbChromeBrush}"
+                BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1,0,0,0" Padding="16">
+            <ScrollViewer>
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="pbTextOverline" Text="DETAILS" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="iconButton sm" Command="{Binding ToggleBookPreviewCommand}" AutomationProperties.Name="Close details panel">
+                            <fi:SymbolIcon Symbol="Dismiss" />
+                        </Button>
+                    </Grid>
+                    <StackPanel IsVisible="{Binding PreviewBook, Converter={x:Static conv:ObjectConverters.IsNotNull}}" Spacing="12">
+                        <Border Width="140" Height="210" HorizontalAlignment="Left" CornerRadius="{DynamicResource PbRadiusSm}"
+                                Background="{Binding PreviewBook.CoverBrush}" ClipToBounds="True">
+                            <Image Source="{Binding PreviewBook.CoverImage}" Stretch="UniformToFill" />
+                        </Border>
+                        <TextBlock Classes="pbTextTitle bookTitle" Text="{Binding PreviewBook.Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding PreviewBook.Author}" TextWrapping="Wrap" />
+                        <controls:StarRating Value="{Binding PreviewRating, Mode=TwoWay}" StarSize="18" AutomationProperties.Name="Book rating" />
+                        <TextBlock Classes="pbTextCaption" Text="{Binding PreviewBook.StatusCaption}" TextWrapping="Wrap" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding PreviewBook.Progress}" />
+                        <Button Classes="primary" Content="Read" Command="{Binding ReadPreviewBookCommand}" />
+                        <Button Classes="secondary" Content="Open book page" Command="{Binding OpenPreviewBookCommand}" />
+                        <Button Classes="secondary" Content="Edit…" Command="{Binding EditPreviewBookCommand}" />
+                        <TextBlock Classes="pbTextMeta" Text="{Binding PreviewBook.Summary}" TextWrapping="Wrap" MaxLines="5" TextTrimming="WordEllipsis"
+                                   IsVisible="{Binding PreviewBook.Summary, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
+                        <WrapPanel>
+                            <Border Classes="pbChip" Margin="0,0,8,8" IsVisible="{Binding PreviewBook.FirstGenre, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Classes="pbTextCaption" Text="{Binding PreviewBook.FirstGenre}" />
+                            </Border>
+                            <Border Classes="pbChip" Margin="0,0,8,8"><TextBlock Classes="pbTextCaption" Text="{Binding PreviewBook.Format}" /></Border>
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock Classes="pbTextMeta" Text="Choose a book to see its details." TextWrapping="Wrap"
+                               IsVisible="{Binding PreviewBook, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        </Grid>
     </Grid>
 </UserControl>

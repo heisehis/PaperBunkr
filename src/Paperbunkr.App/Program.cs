@@ -69,6 +69,12 @@ sealed class Program
             catch (Exception) {  }
         }
 
+        SingleInstance.Current = SingleInstance.Create();
+        if (!SingleInstance.Current.IsPrimary && SingleInstance.Current.TryForward(args, TimeSpan.FromSeconds(2)))
+        {
+            return;
+        }
+
         IconProvider.Current
             .Register<FontAwesomeIconProvider>()
             .Register<MaterialDesignIconProvider>();

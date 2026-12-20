@@ -89,6 +89,7 @@ public static class DiagnosticsService
             string? exePath = Environment.ProcessPath;
             if (exePath is not null)
             {
+                SingleInstance.Current?.Dispose();
                 Process.Start(exePath);
             }
         }

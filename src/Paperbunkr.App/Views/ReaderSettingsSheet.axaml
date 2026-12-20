@@ -21,12 +21,12 @@
                 <Setter Property="Margin" Value="0,0,0,12" />
             </Style>
         </Grid.Styles>
-        <Border Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
+        <Border x:Name="OverlayScrim" Background="{DynamicResource PbReaderScrimBrush}" PointerPressed="OnScrimPointerPressed" />
             <Border x:Name="SheetCard" HorizontalAlignment="Right" Width="360" Margin="0,72,16,16" Background="{DynamicResource PbChromeBrush}"
                     BorderBrush="{DynamicResource PbBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PbRadiusLg}"
                     BoxShadow="{StaticResource PbElevationShadow}" Padding="16">
-                <ScrollViewer>
-                <StackPanel Spacing="14">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="14" HorizontalAlignment="Stretch">
 
                     <Border Classes="card" IsVisible="{Binding #Root.HasReadingAids}">
                         <StackPanel Spacing="14">

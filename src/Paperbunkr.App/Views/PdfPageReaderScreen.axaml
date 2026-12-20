@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Paperbunkr.App.ViewModels"
              xmlns:views="using:Paperbunkr.App.Views"
+             xmlns:controls="using:Paperbunkr.App.Controls"
+             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:reader="using:Paperbunkr.App.Views.Reader"
              xmlns:models="using:Paperbunkr.App.Models"
              xmlns:fi="using:FluentIcons.Avalonia"
@@ -39,24 +41,37 @@
                           Fraction="{Binding ProgressFraction}" PageColor="{Binding Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}"
                           InkColor="{Binding Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" />
 
-        <reader:ReaderCluster Part="Navigate" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
-                              ClusterBackground="{Binding Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
-                              ClusterForeground="{Binding Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}"
-                              ClusterBorder="{DynamicResource PbBorderBrush}"
-                              Title="{Binding BookTitle}" BackCommand="{Binding CloseCommand}" />
-        <reader:ReaderCluster Part="Actions" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
-                              ClusterBackground="{Binding Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
-                              ClusterForeground="{Binding Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}"
-                              ClusterBorder="{DynamicResource PbBorderBrush}"
-                              CapturesCommand="{Binding OpenCapturesCommand}"
-                              CaptureToggleCommand="{Binding ToggleCaptureModeCommand}" IsCaptureMode="{Binding IsCaptureMode}"
-                              SettingsCommand="{Binding OpenFontThemeCommand}" />
-        <reader:ReaderCluster Part="Page" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8"
-                              ClusterBackground="{Binding Theme, Converter={x:Static views:ReaderChromeBackgroundConverter.Instance}}"
-                              ClusterForeground="{Binding Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}"
-                              ClusterBorder="{DynamicResource PbBorderBrush}"
-                              ProgressFraction="{Binding ProgressFraction}" LeftLabel="{Binding ProgressLabel}"
-                              PreviousRequested="OnClusterPrevious" NextRequested="OnClusterNext" />
+        <Border VerticalAlignment="Top" Background="{DynamicResource PbReaderChromeBrush}" Padding="16,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Button Classes="iconButton" Command="{Binding CloseCommand}" AutomationProperties.Name="Back"><fi:SymbolIcon Symbol="ArrowLeft" /></Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="pbTextOverline" Text="PDF BOOK" />
+                    <TextBlock Classes="pbTextTitle" Text="{Binding BookTitle}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Button Classes="ghost" Content="Captures" Command="{Binding OpenCapturesCommand}" />
+                    <Button Classes="iconButton" Classes.on="{Binding IsCaptureMode}" Command="{Binding ToggleCaptureModeCommand}" AutomationProperties.Name="Capture a region"><fi:SymbolIcon Symbol="Crop" /></Button>
+                    <Button Classes="iconButton" Command="{Binding OpenFontThemeCommand}" AutomationProperties.Name="Reader settings"><fi:SymbolIcon Symbol="Settings" /></Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border VerticalAlignment="Bottom" Background="{DynamicResource PbReaderChromeBrush}" Padding="16,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="iconButton sm" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out"><fi:SymbolIcon Symbol="Subtract" /></Button>
+                    <Button Classes="ghost sm" Command="{Binding ResetZoomCommand}" Content="{Binding ZoomLabel}" AutomationProperties.Name="Reset zoom" />
+                    <Button Classes="iconButton sm" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in"><fi:SymbolIcon Symbol="Add" /></Button>
+                </StackPanel>
+                <Slider Grid.Column="1" Minimum="0" Maximum="{Binding PageSeekMaximum}" Value="{Binding PageSeek, Mode=TwoWay}"
+                        TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Go to PDF page" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="secondary sm" Content="All pages" Command="{Binding OpenAllPagesCommand}" />
+                    <Button Classes="iconButton sm" Command="{Binding GoLeftCommand}" AutomationProperties.Name="Previous page"><fi:SymbolIcon Symbol="ChevronLeft" /></Button>
+                    <TextBlock Classes="pbTextMeta" Text="{Binding ProgressLabel}" VerticalAlignment="Center" />
+                    <Button Classes="iconButton sm" Command="{Binding GoRightCommand}" AutomationProperties.Name="Next page"><fi:SymbolIcon Symbol="ChevronRight" /></Button>
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <views:ReaderListDrawer PanelBackground="{Binding Theme, Converter={x:Static reader:ReaderPanelBackgroundConverter.Instance}}" PanelForeground="{Binding Theme, Converter={x:Static views:ReaderChromeForegroundConverter.Instance}}" IsOpen="{Binding IsCapturesOpen}" HeaderText="Captures" OverlayReference="{Binding #RootGrid}" ScrimPressed="OnCapturesScrimPointerPressed">
             <views:ReaderListDrawer.DrawerContent>
@@ -96,5 +111,57 @@
                                     OverlayReference="{Binding #RootGrid}"
                                     ScrimPressed="OnFontThemeScrimPointerPressed" />
 
+        <Grid IsVisible="{Binding IsAllPagesOpen}" Background="{DynamicResource PbReaderScrimBrush}">
+            <Border Classes="floatingPanel" Margin="48" Padding="0" MaxWidth="1200">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="20,12">
+                        <TextBlock Classes="pbTextHeading" Text="All pages" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="iconButton" Command="{Binding CloseAllPagesCommand}" AutomationProperties.Name="Close all pages">
+                            <fi:SymbolIcon Symbol="Dismiss" />
+                        </Button>
+                    </Grid>
+                    <ListBox Grid.Row="1" ItemsSource="{Binding PageTiles}" Background="Transparent" Padding="16"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate>
+                            <controls:VirtualizingWrapPanel ItemWidth="128" ItemHeight="196" ItemSpacing="12" LineSpacing="12" />
+                        </ItemsPanelTemplate></ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate><DataTemplate x:DataType="vm:PdfPageTile">
+                            <Button Width="128" Height="192" Classes="clickCard" Padding="0"
+                                    Command="{Binding $parent[UserControl].((vm:PdfPageReaderScreenViewModel)DataContext).OpenPageTileCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding PageNumber, StringFormat='Page {0}'}">
+                                <Grid>
+                                    <TextBlock Classes="pbTextTitle" Text="{Binding PageNumber}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                                    <Border Background="{DynamicResource PbChromeBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="4">
+                                        <TextBlock Classes="pbTextCaption" Text="{Binding PageNumber}" />
+                                    </Border>
+                                </Grid>
+                            </Button>
+                        </DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid IsVisible="{Binding IsFinishStageOpen}" Background="{DynamicResource PbSurface1Brush}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Width="520" MaxWidth="{Binding #RootGrid.Bounds.Width}">
+                <TextBlock Classes="pbTextOverline" Text="FINISHED" Foreground="{DynamicResource PbAccentTextBrush}" HorizontalAlignment="Center" />
+                <Border Width="140" Height="210" HorizontalAlignment="Center" CornerRadius="{DynamicResource PbRadiusSm}"
+                        Background="{Binding FinishedBook.CoverBrush}" ClipToBounds="True">
+                    <Image Source="{Binding FinishedBook.CoverImage}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Classes="pbTextHeading bookTitle" Text="{Binding FinishedBook.Title}" TextAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Classes="pbTextMeta" Text="{Binding FinishedBook.Author}" HorizontalAlignment="Center" />
+                <controls:StarRating Value="{Binding FinishRating, Mode=TwoWay}" StarSize="24" HorizontalAlignment="Center" AutomationProperties.Name="Rate this book" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button Classes="secondary" Content="Keep reading" Command="{Binding DismissFinishStageCommand}" />
+                    <Button Classes="secondary" Content="Back to library" Command="{Binding BackFromFinishStageCommand}" />
+                    <Button Classes="primary" Content="Read next book" Command="{Binding ContinueNextBookCommand}"
+                            IsVisible="{Binding NextBook, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <TextBlock Classes="pbTextMeta" Text="{Binding NextBook.Title, StringFormat='Up next: {0}'}" HorizontalAlignment="Center"
+                           IsVisible="{Binding NextBook, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

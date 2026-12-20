@@ -122,7 +122,7 @@ public class CollectionSidebarRenderTests : IDisposable
                     Directory.CreateDirectory(outDir);
                     var rtb = new RenderTargetBitmap(new PixelSize(1366, 768));
                     rtb.Render(window);
-                    rtb.Save(Path.Combine(outDir, "library-sidebar-pill.png"));
+                    rtb.Save(Path.Combine(outDir, "library-sidebar-pill.png"), PngBitmapEncoderOptions.Default);
                 }
 
                 window.Close();

@@ -318,4 +318,122 @@ public class EntityProfileCompletionTests : IDisposable
         Assert.Equal(EntityImageSource.ComicVine, stored.ImageSource);
         Assert.Equal("https://comicvine/westchester.jpg", stored.ImageUrl);
     }
+
+    [Theory]
+    [InlineData(ComicMetadataEntityKind.Character)]
+    [InlineData(ComicMetadataEntityKind.Team)]
+    [InlineData(ComicMetadataEntityKind.Creator)]
+    [InlineData(ComicMetadataEntityKind.Publisher)]
+    public async Task ReviewedVerseDbProfile_CanConfirmIdentityWithoutApplyingFacts(ComicMetadataEntityKind kind)
+    {
+        int entityId = kind == ComicMetadataEntityKind.Character ? 1 : 99;
+        using (var context = Context())
+        {
+            switch (kind)
+            {
+                case ComicMetadataEntityKind.Team: context.Teams.Add(new Team { Id = entityId, Name = "X-Men" }); break;
+                case ComicMetadataEntityKind.Creator: context.Creators.Add(new Creator { Id = entityId, Name = "Chris Claremont" }); break;
+                case ComicMetadataEntityKind.Publisher: context.Publishers.Add(new Publisher { Id = entityId, Name = "Marvel" }); break;
+            }
+            context.SaveChanges();
+        }
+
+        var completion = new EntityProfileCompletion(Context, (_, _) => null, (_, _) => Task.FromResult(true), () => Now);
+        var profile = new VerseDbEntityProfile(kind, "vdb-123", "Selected record", "https://versedb.com/record",
+            new EntityProfile(null, null, Array.Empty<string>()));
+
+        Assert.True(await completion.ApplyReviewedVerseDbProfileAsync(kind, entityId, profile, false, false, false,
+            Array.Empty<ProfileFact>(), default));
+
+        using var verify = Context();
+        var link = Assert.Single(verify.ComicMetadataExternalIds.Where(row => row.EntityKind == kind && row.EntityId == entityId && row.Provider == ComicProvider.VerseDB));
+        Assert.Equal("vdb-123", link.ExternalId);
+        Assert.Empty(verify.EntityFacts.Where(row => row.Kind == kind && row.EntityId == entityId));
+    }
+
+    [Fact]
+    public async Task ReviewedVerseDbProfile_ImageFailureLeavesIdentityAndFactsUnchanged()
+    {
+        var completion = new EntityProfileCompletion(Context, (_, _) => null, (_, _) => Task.FromResult(false), () => Now);
+        var profile = new VerseDbEntityProfile(ComicMetadataEntityKind.Character, "vdb-456", "Storm", "https://versedb.com/storm",
+            new EntityProfile("https://image.invalid/storm.jpg", null, Array.Empty<string>(), new[] { new ProfileFact(EntityFactKind.Power, "Weather control") }));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => completion.ApplyReviewedVerseDbProfileAsync(ComicMetadataEntityKind.Character,
+            1, profile, false, false, true, profile.Profile.Facts!, default));
+
+        using var verify = Context();
+        Assert.DoesNotContain(verify.ComicMetadataExternalIds, row => row.EntityKind == ComicMetadataEntityKind.Character && row.Provider == ComicProvider.VerseDB);
+        Assert.DoesNotContain(verify.EntityFacts, row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1 && row.FactKind == EntityFactKind.Power);
+    }
+
+    [Fact]
+    public async Task ReviewedVerseDbNoStoreProfile_SavesOnlyTheExplicitIdentityLink()
+    {
+        var completion = new EntityProfileCompletion(Context, (_, _) => null, (_, _) => Task.FromResult(true), () => Now);
+        var profile = new VerseDbEntityProfile(ComicMetadataEntityKind.Character, "vdb-no-store", "Storm", "https://versedb.com/storm",
+            new EntityProfile("https://image.invalid/storm.jpg", "Provider bio", new[] { "Ororo" },
+                new[] { new ProfileFact(EntityFactKind.Power, "Weather control") },
+                CachePolicy: new EntityProfileCachePolicy(CanPersist: false, NoStore: true)));
+
+        Assert.True(await completion.ApplyReviewedVerseDbProfileAsync(ComicMetadataEntityKind.Character, 1, profile, true, true, true,
+            profile.Profile.Facts!, default));
+
+        using var verify = Context();
+        Assert.Contains(verify.ComicMetadataExternalIds, row => row.EntityKind == ComicMetadataEntityKind.Character && row.EntityId == 1
+            && row.Provider == ComicProvider.VerseDB && row.ExternalId == "vdb-no-store");
+        Assert.Empty(verify.EntityFacts.Where(row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1));
+        Assert.Null(verify.Characters.Single().Description);
+        Assert.Null(verify.Characters.Single().ImageUrl);
+        Assert.Empty(verify.EntityPageStates.Where(row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1));
+    }
+
+    [Fact]
+    public async Task ReviewedVerseDbProfile_PersistsTheChosenDescriptionAliasesAndFactSetAsSelectedValues()
+    {
+        var completion = new EntityProfileCompletion(Context, (_, _) => null, (_, _) => Task.FromResult(true), () => Now);
+        var facts = new[] { new ProfileFact(EntityFactKind.Power, "Route sense"), new ProfileFact(EntityFactKind.Power, "Night sight") };
+        var profile = new VerseDbEntityProfile(ComicMetadataEntityKind.Character, "vdb-reviewed", "Storm", "https://versedb.com/storm",
+            new EntityProfile(null, "VerseDB description", new[] { "Ororo Munroe", "Weather Witch" }, facts));
+
+        Assert.True(await completion.ApplyReviewedVerseDbProfileAsync(ComicMetadataEntityKind.Character, 1, profile, true, true, false, facts, default));
+
+        using var verify = Context();
+        var character = verify.Characters.Single();
+        Assert.Equal("VerseDB description", character.Description);
+        Assert.Equal("Ororo Munroe, Weather Witch", character.Aliases);
+        var state = verify.EntityPageStates.Single(row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1);
+        Assert.True(state.Edited.HasFlag(EntityEditedFields.Description));
+        Assert.True(state.Edited.HasFlag(EntityEditedFields.Aliases));
+        var selected = verify.EntityFacts.Where(row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1).ToList();
+        Assert.All(selected, row => Assert.True(row.IsUserEdited));
+        Assert.All(selected, row => Assert.Equal(ComicProvider.VerseDB, row.SourceProvider));
+    }
+
+    [Fact]
+    public async Task ReviewedVerseDbProfile_DoesNotReuseAnIdentityAlreadyLinkedElsewhere()
+    {
+        using (var context = Context())
+        {
+            context.Characters.Add(new Character { Id = 2, Name = "Other Storm" });
+            context.ComicMetadataExternalIds.Add(new ComicMetadataExternalId
+            {
+                EntityKind = ComicMetadataEntityKind.Character,
+                EntityId = 2,
+                Provider = ComicProvider.VerseDB,
+                ExternalId = "vdb-shared",
+            });
+            context.SaveChanges();
+        }
+
+        var completion = new EntityProfileCompletion(Context, (_, _) => null, (_, _) => Task.FromResult(true), () => Now);
+        var profile = new VerseDbEntityProfile(ComicMetadataEntityKind.Character, "vdb-shared", "Storm", "https://versedb.com/storm",
+            new EntityProfile(null, null, Array.Empty<string>(), new[] { new ProfileFact(EntityFactKind.Power, "Weather control") }));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => completion.ApplyReviewedVerseDbProfileAsync(ComicMetadataEntityKind.Character,
+            1, profile, false, false, false, profile.Profile.Facts!, default));
+
+        using var verify = Context();
+        Assert.DoesNotContain(verify.ComicMetadataExternalIds, row => row.EntityKind == ComicMetadataEntityKind.Character && row.EntityId == 1 && row.Provider == ComicProvider.VerseDB);
+        Assert.DoesNotContain(verify.EntityFacts, row => row.Kind == ComicMetadataEntityKind.Character && row.EntityId == 1 && row.FactKind == EntityFactKind.Power);
+    }
 }

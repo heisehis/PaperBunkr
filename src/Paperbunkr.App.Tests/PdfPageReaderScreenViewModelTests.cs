@@ -104,6 +104,91 @@ public class PdfPageReaderScreenViewModelTests : IDisposable
     }
 
     [Fact]
+    public void AdvancingPastLastPage_ShowsFinishAndPersistsRating()
+    {
+        int bookId = AddBook(pageCount: 2);
+        var vm = CreateViewModel(bookId);
+
+        vm.GoRightCommand.Execute(null);
+        Assert.False(vm.IsFinishStageOpen);
+        vm.GoRightCommand.Execute(null);
+        vm.FinishRating = 4;
+
+        Assert.True(vm.IsFinishStageOpen);
+        Assert.Equal(bookId, vm.FinishedBook?.BookId);
+        using var context = new PaperbunkrDbContext(_dbOptions);
+        var book = context.Books.Single(item => item.Id == bookId);
+        Assert.Equal(BookReadingStatus.Finished, book.Status);
+        Assert.Equal(4, book.Rating);
+    }
+
+    [Fact]
+    public void AllPages_OpensAndNavigatesToSelectedPage()
+    {
+        int bookId = AddBook(pageCount: 3);
+        var vm = CreateViewModel(bookId);
+
+        vm.OpenAllPagesCommand.Execute(null);
+        Assert.True(vm.IsAllPagesOpen);
+        Assert.Equal(3, vm.PageTiles.Count);
+        vm.OpenPageTileCommand.Execute(vm.PageTiles[2]);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(2, vm.PageIndex);
+        Assert.False(vm.IsAllPagesOpen);
+    }
+
+    [Fact]
+    public void AllPages_LoadsRealThumbnail()
+    {
+        int bookId = AddBook(pageCount: 1);
+        var vm = CreateViewModel(bookId);
+        vm.OpenAllPagesCommand.Execute(null);
+        var tile = Assert.Single(vm.PageTiles);
+
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            return tile.Image is not null;
+        }, TimeSpan.FromSeconds(15)));
+        vm.CloseAllPagesCommand.Execute(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public void PageSeek_ChangesRenderedPageAndClampsToDocument()
+    {
+        int bookId = AddBook(pageCount: 3);
+        var vm = CreateViewModel(bookId);
+        var firstPage = vm.CurrentPage;
+
+        vm.PageSeek = 2;
+
+        Assert.Equal(2, vm.PageIndex);
+        Assert.Equal(2, vm.PageSeekMaximum);
+        Assert.NotSame(firstPage, vm.CurrentPage);
+        vm.PageSeek = 100;
+        Assert.Equal(2, vm.PageIndex);
+        Assert.False(vm.IsFinishStageOpen);
+    }
+
+    [Fact]
+    public void ZoomCommands_ClampAndResetPan()
+    {
+        int bookId = AddBook(pageCount: 1);
+        var vm = CreateViewModel(bookId);
+
+        vm.ZoomInCommand.Execute(null);
+        Assert.Equal(1.25, vm.ZoomLevel);
+        vm.PanOffsetX = 20;
+        vm.ResetZoomCommand.Execute(null);
+        Assert.Equal(1, vm.ZoomLevel);
+        Assert.Equal(0, vm.PanOffsetX);
+        vm.ZoomOutCommand.Execute(null);
+        Assert.Equal(1, vm.ZoomLevel);
+    }
+
+    [Fact]
     public void CaptureRegion_SavesAnImageFileAndAPersistedRow()
     {
         int bookId = AddBook(pageCount: 1);

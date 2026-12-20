@@ -163,6 +163,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         Acquisition = new AcquisitionSettingsViewModel(_contextFactory, () => ActiveSection = PreferencesSection.Connections);
         GcdData = new GcdDataSettingsViewModel(_contextFactory, _activity);
         MetronSync = new MetronSyncSettingsViewModel(_contextFactory, _activity);
+        VerseDbSync = new VerseDbSyncSettingsViewModel(_contextFactory, _activity);
         OrganizeScrape = new OrganizeScrapeSettingsViewModel(
             _contextFactory, () => ActiveSection = PreferencesSection.Connections,
             new Scraper.ProfileManagerViewModel(
@@ -181,6 +182,9 @@ public partial class PreferencesScreenViewModel : ViewModelBase
 
         ComicVineRow.SaveCommand = SaveComicVineCredentialsCommand;
         ComicVineRow.DisconnectCommand = DisconnectComicVineCommand;
+        VerseDBRow.SaveCommand = SaveVerseDBCredentialsCommand;
+        VerseDBRow.TestCommand = TestVerseDBConnectionCommand;
+        VerseDBRow.DisconnectCommand = DisconnectVerseDBCommand;
         MetronRow.PrimaryCommand = SaveMetronCredentialsCommand;
         MetronRow.TestCommand = TestMetronConnectionCommand;
         MetronRow.DisconnectCommand = DisconnectMetronCommand;
@@ -384,6 +388,8 @@ public partial class PreferencesScreenViewModel : ViewModelBase
     public GcdDataSettingsViewModel GcdData { get; }
 
     public MetronSyncSettingsViewModel MetronSync { get; }
+
+    public VerseDbSyncSettingsViewModel VerseDbSync { get; }
     public bool IsPluginsSection => ActiveSection == PreferencesSection.Plugins;
     public bool IsAdvancedSection => ActiveSection == PreferencesSection.Advanced;
     public bool IsAboutSection => ActiveSection == PreferencesSection.About;
@@ -775,6 +781,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         {
             GcdData?.Refresh();
             MetronSync?.Refresh();
+            VerseDbSync?.Refresh();
             if (Acquisition is not null)
             {
                 _ = CheckLocalServicesAsync();
@@ -1365,6 +1372,11 @@ public partial class PreferencesScreenViewModel : ViewModelBase
     private bool _holdToastsWhileReading = UiSettingsStore.Current.HoldToastsWhileReading;
 
     partial void OnHoldToastsWhileReadingChanged(bool value) => UiSettingsStore.Update(s => s with { HoldToastsWhileReading = value });
+
+    [ObservableProperty]
+    private bool _keepReadyInTray = UiSettingsStore.Current.KeepReadyInTray;
+
+    partial void OnKeepReadyInTrayChanged(bool value) => UiSettingsStore.Update(s => s with { KeepReadyInTray = value });
 
     partial void OnMinimizeToTrayChanged(bool value) => PersistBehaviorSetting(s => s.MinimizeToTray = value);
 
@@ -2753,6 +2765,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isMetronConnected;
+    [ObservableProperty] private bool _isVerseDBConnected;
 
     public ObservableCollection<ConnectionProviderRow> SourceProviderRows { get; }
 
@@ -2766,6 +2779,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
 
     private ConnectionProviderRow ComicVineRow => SourceProviderRows.Single(r => r.Id == "ComicVine");
     private ConnectionProviderRow MetronRow => SourceProviderRows.Single(r => r.Id == "Metron");
+    private ConnectionProviderRow VerseDBRow => SourceProviderRows.Single(r => r.Id == "VerseDB");
 
     private void RefreshSourceCredentials(PaperbunkrDbContext context)
     {
@@ -2773,14 +2787,17 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         MetronRow.SecretValue = CredentialStore.Get(context, "Metron", CredentialKind.ApiToken) ?? string.Empty;
         MetronRow.Username = CredentialStore.Get(context, "Metron", CredentialKind.Username) ?? string.Empty;
         MetronRow.Password = CredentialStore.Get(context, "Metron", CredentialKind.Password) ?? string.Empty;
+        VerseDBRow.SecretValue = CredentialStore.Get(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken) ?? string.Empty;
 
         MetronRow.IsLegacyLoginExpanded = MetronAuth.HasLegacyLogin(context) && !MetronAuth.HasToken(context);
 
         IsComicVineConnected = CredentialStore.HasCredentials(context, "ComicVine", CredentialKind.ApiKey);
         IsMetronConnected = MetronAuth.IsConfigured(context);
+        IsVerseDBConnected = CredentialStore.HasCredentials(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken);
 
         SyncProviderRowConnectedState(SourceProviderRows, "ComicVine", IsComicVineConnected);
         SyncProviderRowConnectedState(SourceProviderRows, "Metron", IsMetronConnected);
+        SyncProviderRowConnectedState(SourceProviderRows, "VerseDB", IsVerseDBConnected);
 
         Acquisition.Load();
         SyncDownloadRowsFromViewModel();
@@ -2793,6 +2810,53 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         CredentialStore.Set(context, "ComicVine", CredentialKind.ApiKey, ComicVineRow.SecretValue);
         ConnectionDialogStatus = "ComicVine API key saved.";
         RefreshSourceCredentials(context);
+    }
+
+    [RelayCommand]
+    private void SaveVerseDBCredentials()
+    {
+        using var context = _contextFactory();
+        var token = TrackerCredentialSanitizer.SanitizeToken(VerseDBRow.SecretValue);
+        if (token.Length == 0)
+        {
+            ConnectionDialogStatus = "Paste a VerseDB token first.";
+            return;
+        }
+
+        CredentialStore.Set(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken, token);
+        VerseDBRow.SecretValue = token;
+        VerseDBRow.TestStatus = string.Empty;
+        ConnectionDialogStatus = "VerseDB token saved.";
+        RefreshSourceCredentials(context);
+    }
+
+    [RelayCommand]
+    private async Task TestVerseDBConnectionAsync()
+    {
+        var token = TrackerCredentialSanitizer.SanitizeToken(VerseDBRow.SecretValue);
+        if (token.Length == 0)
+        {
+            using var context = _contextFactory();
+            token = CredentialStore.Get(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken) ?? string.Empty;
+        }
+
+        if (token.Length == 0)
+        {
+            VerseDBRow.TestStatus = "Save a VerseDB token first.";
+            return;
+        }
+
+        VerseDBRow.TestStatus = "Testing…";
+        try
+        {
+            var client = new VerseDbClient(VerseDbHttpClient.Shared, token);
+            await client.GetAsync("series?limit=1", CancellationToken.None).ConfigureAwait(true);
+            VerseDBRow.TestStatus = "Connected. read:public is available; barcode lookup also needs lookup:barcode.";
+        }
+        catch (VerseDbApiException ex)
+        {
+            VerseDBRow.TestStatus = ex.Message;
+        }
     }
 
     [RelayCommand]
@@ -2882,6 +2946,17 @@ public partial class PreferencesScreenViewModel : ViewModelBase
         MetronRow.Password = string.Empty;
         MetronRow.TestStatus = string.Empty;
         ConnectionDialogStatus = "Metron disconnected.";
+        RefreshSourceCredentials(context);
+    }
+
+    [RelayCommand]
+    private void DisconnectVerseDB()
+    {
+        using var context = _contextFactory();
+        CredentialStore.Delete(context, VerseDbClient.CredentialProvider, CredentialKind.ApiToken);
+        VerseDBRow.SecretValue = string.Empty;
+        VerseDBRow.TestStatus = string.Empty;
+        ConnectionDialogStatus = "VerseDB disconnected.";
         RefreshSourceCredentials(context);
     }
 
@@ -3226,6 +3301,7 @@ public partial class PreferencesScreenViewModel : ViewModelBase
     {
         _scheduler = scheduler;
         MetronSync.SetScheduledTaskEnabled = enabled => scheduler.SetEnabled(Services.Scheduling.ScheduledTaskCatalog.MetronSync, enabled);
+        VerseDbSync.SetScheduledTaskEnabled = enabled => scheduler.SetEnabled(Services.Scheduling.ScheduledTaskCatalog.VerseDbSync, enabled);
         scheduler.Changed += (_, _) => RebuildScheduledTasks();
         using (var context = _contextFactory())
         {

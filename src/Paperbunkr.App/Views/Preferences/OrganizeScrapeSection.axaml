@@ -22,7 +22,7 @@
                                FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
 
                     <pref:SettingsGroup Tag="organizeScrape.source" Step="1" Header="SOURCE">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="18,6,18,12">
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="16,8,16,12">
                             <Button Grid.Column="0" Classes="clickCard" Padding="14" Classes.active="{Binding IsProviderMetron}"
                                     Command="{Binding SelectProviderCommand}" CommandParameter="Metron" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="Scrape from Metron" AutomationProperties.AutomationId="ScrapeDefaultProvider">
@@ -45,6 +45,18 @@
                                         <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Not set" IsVisible="{Binding !HasComicVineKey}" Foreground="{DynamicResource PbTextMutedBrush}" />
                                     </Grid>
                                     <TextBlock Classes="pbTextMeta" Text="Needs your key. 200 requests an hour." TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="clickCard" Padding="16" Classes.active="{Binding IsProviderVerseDb}"
+                                    Command="{Binding SelectProviderCommand}" CommandParameter="VerseDB" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="Scrape from VerseDB" AutomationProperties.AutomationId="ScrapeDefaultProviderVerseDB">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="pbTextTitle" Text="VerseDB" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Token saved" IsVisible="{Binding HasVerseDbToken}" Foreground="{DynamicResource PbSuccessBrush}" />
+                                        <TextBlock Grid.Column="1" Classes="pbTextMeta" Text="Not connected" IsVisible="{Binding !HasVerseDbToken}" Foreground="{DynamicResource PbTextMutedBrush}" />
+                                    </Grid>
+                                    <TextBlock Classes="pbTextMeta" Text="Series and issue search, with UPC/ISBN lookup. Needs an API token." TextWrapping="Wrap" Foreground="{DynamicResource PbTextMutedBrush}" />
                                 </StackPanel>
                             </Button>
                         </Grid>

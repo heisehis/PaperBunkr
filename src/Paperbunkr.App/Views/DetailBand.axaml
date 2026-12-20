@@ -37,15 +37,15 @@
     </UserControl.Styles>
 
     <Border Background="{DynamicResource PbSurface2Brush}" BorderBrush="{DynamicResource PbAccentBrush}"
-            BorderThickness="2,0,0,0" Padding="22,14,24,4">
-        <StackPanel Spacing="10">
+            BorderThickness="2,0,0,0" Padding="24,16,24,4">
+        <StackPanel Spacing="12">
 
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <ContentControl Content="{Binding #u.LeadingContent}" VerticalAlignment="Center" />
 
                 <ItemsControl ItemsSource="{Binding SpecialMarks}" VerticalAlignment="Center">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
@@ -69,8 +69,8 @@
             <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding HasGroups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:DetailBandGroupViewModel">
-                        <StackPanel Margin="0,0,0,6">
-                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
+                        <StackPanel Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,4">
                                 <TextBlock Classes="detailGroupLabel" Text="{Binding Label}" VerticalAlignment="Center" />
                                 <Button Classes="detailGroupMore" Content="{Binding MoreLabel}"
                                         Command="{Binding ToggleExpandCommand}" IsVisible="{Binding HasOverflow}" VerticalAlignment="Center" />
@@ -84,7 +84,7 @@
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TagPillViewModel">
-                                            <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,0,6,0" Cursor="Hand">
+                                            <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,0,8,0" Cursor="Hand">
                                                 <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="20" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" IsVisible="{Binding HasImage}" VerticalAlignment="Center">
                                                             <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
                                                         </Border><TextBlock Text="{Binding Value}" Classes="pbTextBody" VerticalAlignment="Center" /></StackPanel>
@@ -92,13 +92,13 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="  •  art by  " FontSize="12" Foreground="{DynamicResource PbTextMutedBrush}"
+                                <TextBlock Text="  •  art by  " FontSize="{DynamicResource PbFontSizeMeta}" Foreground="{DynamicResource PbTextMutedBrush}"
                                            VerticalAlignment="Center" IsVisible="{Binding HasArtists}" />
                                 <ItemsControl ItemsSource="{Binding Artists}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TagPillViewModel">
-                                            <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,0,6,0" Cursor="Hand">
+                                            <Button Classes="creditName" Command="{Binding SearchCommand}" Background="Transparent" BorderThickness="0" Padding="0,0,8,0" Cursor="Hand">
                                                 <StackPanel Orientation="Horizontal" Spacing="4"><Border Width="20" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" IsVisible="{Binding HasImage}" VerticalAlignment="Center">
                                                             <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
                                                         </Border><TextBlock Text="{Binding Value}" Classes="pbTextBody" VerticalAlignment="Center" /></StackPanel>
@@ -119,7 +119,7 @@
                                                 Classes.defining="{Binding WeightClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=defining}"
                                                 Classes.recurrent="{Binding WeightClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=recurrent}"
                                                 Classes.incidental="{Binding WeightClass, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter=incidental}">
-                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <Border Width="20" Height="20" CornerRadius="{DynamicResource PbRadiusSm}" ClipToBounds="True" IsVisible="{Binding HasImage}">
                                                     <Image views:AsyncEntityImage.Path="{Binding ImagePath}" Stretch="UniformToFill" />
                                                 </Border>
@@ -136,7 +136,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <StackPanel IsVisible="{Binding HasVirtualTags}" Margin="0,0,0,6">
+            <StackPanel IsVisible="{Binding HasVirtualTags}" Margin="0,0,0,8">
                 <TextBlock Classes="detailGroupLabel" Text="Virtual Tags" Margin="0,0,0,4" />
                 <ItemsControl ItemsSource="{Binding VirtualTags}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

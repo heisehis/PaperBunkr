@@ -3,6 +3,11 @@
   "id": "legacy.windows_11",
   "name": "Windows 11",
   "base": {
+    "icons": {
+      "navigation.insights": "symbol:DataBarVertical",
+      "navigation.reading": "symbol:TextBulletList",
+      "navigation.preferences": "symbol:Options"
+    },
     "semantic": {
       "surface": {
         "canvas": "#F3F3F3",

@@ -9,6 +9,7 @@ using Paperbunkr.App.Models;
 using Paperbunkr.App.Services;
 using Paperbunkr.Data;
 using Paperbunkr.Data.Entities;
+using Paperbunkr.App.Services.Reader.Store;
 
 namespace Paperbunkr.App.ViewModels;
 
@@ -72,23 +73,21 @@ public partial class ReaderScreenViewModel
 
     private void HookNotes() => CurrentPageIndexChanged += _ => RefreshNoteDraft();
 
-    private void LoadNotes(PaperbunkrDbContext context, int issueId)
+    private void LoadNotes(IReaderBookSession session)
     {
         _pageNotes.Clear();
         _notedPages.Clear();
-        foreach (var note in context.PageNotes.Where(n => n.IssueId == issueId))
+        foreach (var note in session.Notes())
         {
             _pageNotes[note.PageNumber] = note;
             _notedPages.Add(note.PageNumber);
         }
 
-        _bookmarkNotes = context.IssueBookmarks
-            .Where(b => b.IssueId == issueId && b.Note != null && b.Note != string.Empty)
-            .OrderBy(b => b.PageNumber)
-            .AsEnumerable()
+        _bookmarkNotes = session.Bookmarks()
+            .Where(b => !string.IsNullOrEmpty(b.Note))
             .Select(b => (b.PageNumber, b.Note!))
             .ToList();
-        LoadClips(context, issueId);
+        LoadClips(session);
         RefreshNoteDraft();
         RebuildNoteItems();
     }
@@ -126,6 +125,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void SaveNote()
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId)
         {
             return;
@@ -144,20 +148,7 @@ public partial class ReaderScreenViewModel
         }
 
         int page = _currentPageIndex;
-        using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
-        {
-            var row = context.PageNotes.FirstOrDefault(n => n.IssueId == issueId && n.PageNumber == page);
-            if (row is null)
-            {
-                row = new PageNote { IssueId = issueId, PageNumber = page, CreatedTime = DateTime.UtcNow };
-                context.PageNotes.Add(row);
-            }
-
-            row.Text = text;
-            row.ModifiedTime = DateTime.UtcNow;
-            context.SaveChanges();
-            _pageNotes[page] = row;
-        }
+        _pageNotes[page] = Store.SaveNote(issueId, page, text);
 
         SetNoteMarker(page, true);
         NoteDraft = text;
@@ -169,21 +160,18 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void DeleteNote()
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         if (_loadedIssueId is not int issueId)
         {
             return;
         }
 
         int page = _currentPageIndex;
-        using (var context = PaperbunkrDb.CreateContext(includeRemote: true))
-        {
-            var row = context.PageNotes.FirstOrDefault(n => n.IssueId == issueId && n.PageNumber == page);
-            if (row is not null)
-            {
-                context.PageNotes.Remove(row);
-                context.SaveChanges();
-            }
-        }
+        Store.DeleteNote(issueId, page);
 
         _pageNotes.Remove(page);
         SetNoteMarker(page, false);
@@ -204,6 +192,11 @@ public partial class ReaderScreenViewModel
     [RelayCommand]
     private void NoteOnThisPage()
     {
+        if (!HasAnnotations)
+        {
+            return;
+        }
+
         IsDrawerOpen = true;
         IsNotesSectionExpanded = true;
         NoteFocusRequested?.Invoke();

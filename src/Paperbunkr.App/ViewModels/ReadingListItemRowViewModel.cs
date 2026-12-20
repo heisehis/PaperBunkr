@@ -90,7 +90,12 @@ public partial class ReadingListItemRowViewModel : ViewModelBase, Models.ISelect
 
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
-    public string PageLabel => Item.Issue is { PageCount: > 0 } issue ? $"{issue.PageCount} pages" : string.Empty;
+    public string PageLabel => string.Join(" · ", new[]
+    {
+        Item.Issue is { PageCount: > 0 } issue ? $"{issue.PageCount} pages" : null,
+        string.IsNullOrWhiteSpace(Item.Issue?.Writer) ? null : $"written by {Item.Issue!.Writer}",
+        string.IsNullOrWhiteSpace(Item.Issue?.Penciller) ? null : $"art by {Item.Issue!.Penciller}",
+    }.Where(part => part is not null));
 
     public string ReadToggleLabel => IsRead ? "Mark unread" : "Mark read";
 

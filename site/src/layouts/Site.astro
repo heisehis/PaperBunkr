@@ -1,0 +1,56 @@
+---
+import Base from './Base.astro';
+import Palette from '../components/Palette';
+import logo from '../assets/logo.png';
+import { getLatestRelease, RELEASES_URL } from '../lib/release';
+
+interface Props {
+  title: string;
+  description: string;
+  section?: 'home' | 'docs' | 'integrations';
+}
+
+const { title, description, section = 'home' } = Astro.props;
+const release = await getLatestRelease();
+const downloadUrl = release.installer?.url ?? `${RELEASES_URL}/latest`;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title={title} description={description}>
+  <header class="nav">
+    <a class="brand" href={base} aria-label="PaperBunkr home"><img src={logo.src} alt="" width="34" height="34" />PaperBunkr</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href={`${base}#tour`}>Tour</a></li>
+        <li><a href={`${base}#try`}>Try it</a></li>
+        <li class="keep"><a href={`${base}docs/`} aria-current={section === 'docs' ? 'page' : undefined}>Docs</a></li>
+        <li class="keep"><a href={`${base}integrations/`} aria-current={section === 'integrations' ? 'page' : undefined}>Integrations</a></li>
+        <li><a href="https://github.com/heisehis/PaperBunkr">GitHub</a></li>
+        <li class="keep"><a href={downloadUrl}>Download</a></li>
+        <li><Palette client:idle base={base} /></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="foot">
+    <div class="shell">
+      <p>PaperBunkr is free software under the AGPL-3.0. Service names and logos belong to their owners, who do not endorse PaperBunkr.</p>
+      <p><a href="https://github.com/heisehis/PaperBunkr/blob/master/PRIVACY.md">Privacy</a> · <a href="https://github.com/heisehis/PaperBunkr/blob/master/THIRD-PARTY-NOTICES.md">Third-party notices</a> · <a href="https://github.com/heisehis/PaperBunkr/issues">Report a problem</a></p>
+    </div>
+  </footer>
+  <script>
+    const words = ['POW!', 'BAM!', 'ZAP!', 'WHAM!', 'SNIKT!'];
+    let n = 0;
+    addEventListener('pointerdown', (event) => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!(event.target as Element).closest('.btn, .toggle, .chip')) return;
+      const burst = document.createElement('span');
+      burst.className = 'pow';
+      burst.textContent = words[n++ % words.length];
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = event.clientX + 'px';
+      burst.style.top = event.clientY + 'px';
+      document.body.append(burst);
+      burst.addEventListener('animationend', () => burst.remove());
+    });
+  </script>
+</Base>

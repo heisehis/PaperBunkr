@@ -8,6 +8,11 @@ export default defineConfig({
   site: 'https://heisehis.github.io',
   base: '/PaperBunkr',
   trailingSlash: 'always',
-  integrations: [sitemap(), react()],
+  integrations: [sitemap({ lastmod: new Date() }), react()],
   devToolbar: { enabled: false },
+  vite: {
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'motion/react', 'three', 'fflate'],
+    },
+  },
 });
